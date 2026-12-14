@@ -281,8 +281,8 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
 ### SC-019 — iPad Safari styling
 
 - Module: theme
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Description: Set type, spacing, and colors that stay readable on iPad Safari.
 - Files in scope: `src/theme/**`, `tests/theme/**`, `WORK_QUEUE.md`
 - Context: The student uses the page on an iPad. Type should be large enough to read, controls should leave room for a thumb, and the page should stay light so ink can sit on it later. This task ships the stylesheet only. Linking it from the page waits, because the page file belongs to the ink task.
