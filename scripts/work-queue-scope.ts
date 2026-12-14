@@ -1,6 +1,8 @@
 export interface QueueTask {
   id: string
   status: string
+  owner: string
+  description: string
   files: string[]
 }
 
@@ -9,7 +11,9 @@ export interface ScopeCheck {
   errors: string[]
 }
 
-const SHARED_PATH = 'WORK_QUEUE.md'
+const SHARED_PATHS = new Set(['WORK_QUEUE.md', 'DESIGN_QUESTIONS.md'])
+const ALWAYS_ALLOWED = new Set(['DESIGN_QUESTIONS.md'])
+const ACTIVE_STATUSES = new Set(['queued', 'in-progress', 'open', 'claimed'])
 
 export function extractTaskIds(text: string): string[] {
   const ids: string[] = []
@@ -29,9 +33,17 @@ export function parseQueue(markdown: string): QueueTask[] {
     const id = chunk.match(/^(SC-\d+)\b/)?.[1]
     if (!id) continue
     const status = chunk.match(/^- Status:\s*(\S+)/m)?.[1] ?? ''
+    const owner = chunk.match(/^- Owner:\s*(.+)$/m)?.[1]?.trim() ?? ''
+    const description = chunk.match(/^- Description:\s*(.+)$/m)?.[1]?.trim() ?? ''
     const filesLine = chunk.match(/^- Files in scope:\s*(.+)$/m)?.[1] ?? ''
     const files = [...filesLine.matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? '')
-    tasks.push({ id, status, files: files.filter((file) => file.length > 0) })
+    tasks.push({
+      id,
+      status,
+      owner,
+      description,
+      files: files.filter((file) => file.length > 0),
+    })
   }
   return tasks
 }
@@ -70,7 +82,7 @@ export function patternsOverlap(left: string, right: string): boolean {
 }
 
 export function findScopeOverlaps(tasks: readonly QueueTask[]): string[] {
-  const active = tasks.filter((task) => task.status === 'open' || task.status === 'claimed')
+  const active = tasks.filter((task) => ACTIVE_STATUSES.has(task.status))
   const problems: string[] = []
   for (let i = 0; i < active.length; i += 1) {
     for (let j = i + 1; j < active.length; j += 1) {
@@ -79,7 +91,7 @@ export function findScopeOverlaps(tasks: readonly QueueTask[]): string[] {
       if (!first || !second) continue
       for (const left of first.files) {
         for (const right of second.files) {
-          if (left === SHARED_PATH && right === SHARED_PATH) continue
+          if (left === right && SHARED_PATHS.has(left)) continue
           if (patternsOverlap(left, right)) {
             problems.push(`${first.id} and ${second.id} both include \`${left}\` and \`${right}\``)
           }
@@ -121,6 +133,7 @@ export function checkScope(input: {
   if (errors.length > 0) return { ok: false, errors }
 
   for (const file of input.files) {
+    if (ALWAYS_ALLOWED.has(file)) continue
     if (patterns.some((pattern) => matchPattern(file, pattern))) continue
     errors.push(
       `${file} is outside the files in scope for ${ids.join(', ')}. Add it to that task, or claim a task that already lists it.`,
