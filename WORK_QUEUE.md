@@ -220,16 +220,17 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
 ### SC-015 — Type the two lines of a step
 
 - Module: steps
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Description: Let the student type the previous line and the new line of a step.
 - Files in scope: `src/steps/**`, `tests/steps/**`, `WORK_QUEUE.md`
-- Context: The page a student opens first does not yet take their own work. This folder stores the line they had and the line they just wrote, which is the step the checker will judge. Drawing ink stays with the shell task, so this task does not edit the page shell. ADR-003 and ADR-008 apply.
+- Context: The page a student opens first does not yet take their own work. This folder stores the line they had and the line they just wrote, and it turns a checker result into an OK or Broken verdict. A new line with no equals sign is checked as a quantity, so a units mismatch is reported too. Drawing ink stays with the shell task, so this task does not edit the page shell. ADR-003 and ADR-008 apply.
 - Acceptance criteria:
-  - A function stores the previous line and the next line.
-  - An empty line is rejected.
-  - Tests cover a filled step and an empty line.
-  - The folder does not import the shell, the checker, or the model client.
+  - The student can type a previous line and a new line.
+  - An empty line is rejected and is not sent to the checker.
+  - A broken algebra step shows the checker's reason. An accepted step shows OK.
+  - A new line with no equals sign shows a units mismatch when the units checker says so.
+  - The folder does not import the shell, the checker, or the model client. The checker is passed in.
   - `src/main.ts` and `index.html` stay unchanged.
   - `npm test` passes.
 
