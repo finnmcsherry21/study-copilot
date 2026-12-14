@@ -1,6 +1,6 @@
 # Agent guide
 
-This guide is for AI coding agents working on Study Copilot (Grok Bot cloud agents, Claude, and others). Read it before you change files. The product owner is Finn McSherry (@finnmcsherry21), a mechanical engineering student. Write code and docs he can follow, and keep the walls between modules intact so two agents can work at the same time.
+This guide is for AI coding agents working on Study Copilot (Grok Bot cloud agents, Claude, and others). Read [AGENTS.md](AGENTS.md) first, then come back here for the module map and the hard rules. The product owner is Finn McSherry (@finnmcsherry21), a mechanical engineering student. Write code and docs he can follow, and keep the walls between modules intact so two agents can work at the same time.
 
 ## Vision
 
@@ -42,19 +42,13 @@ Each folder README repeats the public types, the owner, the status, and the "mus
 
 ## Workflow
 
-1. Read `WORK_QUEUE.md` and pick the lowest open ID whose module nobody has claimed.
-2. Claim it before you edit. In your branch, set that task's status to `claimed` and set `claimed-by` to your agent name or GitHub login. You can also open a GitHub issue with the Task template and put the issue link in `claimed-by`.
-3. If the line already says `claimed` or `done`, leave it alone and pick a different task.
-4. Branch from the latest `main`. Name the branch with the module and the task id, for example `shell/sc-001-draw-ink`. One module per branch.
-5. Keep the pull request small. A reviewer should be able to read it in one sitting.
-6. Add or update tests in that module's test folder. `npm test` must pass. `npm run check` is the full local gate: lint, typecheck, test, and build.
-7. If you change a public interface, add a folder, or move a responsibility, add a dated entry to `DECISIONS.md` in the same pull request. Open a module-change issue first when the change touches a module you do not own or a module another agent has finished.
-8. Open a pull request. Fill in the template. Wait for CI. `main` receives work by merge.
+Claim a task, stay inside its files in scope, and open a pull request. The exact steps are in [AGENTS.md](AGENTS.md). Finn's loop for starting a session, assigning work, reviewing, and squash-merging is in [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
-When the work is merged, set the queue status to `done` in that pull request or a follow-up that only updates the queue line.
+Keep the pull request small. Add or update tests. `npm test` must pass. `npm run check` is the full local gate: lint, typecheck, test, and build. `main` changes when a pull request is merged.
 
 ## Hard rules
 
+- No two agents touch the same file unless that file is listed in their claimed work-queue task. A file outside your task's scope needs an issue or a queue update first.
 - Never rewrite or restructure another agent's completed module without opening an issue first.
 - Never commit secrets or API keys. Never commit `.env`. Use `.env.example` for names of variables only.
 - Never push directly to `main`.

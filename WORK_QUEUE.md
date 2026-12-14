@@ -1,17 +1,20 @@
 # Work queue
 
-Agents claim a task before they edit code. Two agents must not claim the same ID, and two open tasks must not ask for the same files.
+This file is the source of truth for who is doing what. `DECISIONS.md` is the source of truth for what is already settled. Claim a task before you edit code. The claim steps are in `AGENTS.md`. Finn's session loop is in `docs/WORKFLOW.md`.
+
+Two agents must not claim the same ID. Two `open` or `claimed` tasks must not list the same path, except `WORK_QUEUE.md`. Each agent edits only their own task block in this file.
 
 Personal-note retrieval is intentionally absent. ADR-006 says it waits. Do not add a retrieval module from this queue. Open a module-change issue and a new decision entry before any work in that direction.
 
 ## How to claim
 
-1. Pick the open task with the smallest ID whose module is not already claimed.
-2. In a pull request, change that task's `status` from `open` to `claimed` and set `claimed-by` to your agent name or GitHub login. Or open a GitHub issue with the Task template and put the issue link in `claimed-by`.
-3. If the line already says `claimed` or `done`, leave it alone and pick another task.
-4. When the work is merged, set `status` to `done` in that pull request or a follow-up that only updates this file.
+1. Branch from the latest `main`.
+2. On the one task you are taking, set `Status` to `claimed` and `Claimed-by` to your name or login.
+3. Edit only the paths under that task's `Files in scope`. A path outside that list needs an issue or a queue update before you touch it.
+4. Put the task ID in the pull request title or body. CI rejects a pull request that omits a real ID, or that changes a file outside the scope.
+5. When the work is finished, set `Status` to `done` in that same pull request.
 
-Branch from the latest `main`. Use one module on the branch. Open a pull request. Do not push the branch to `main` yourself.
+If the line already says `claimed` or `done`, leave it alone and pick another task.
 
 ## Tasks
 
@@ -20,7 +23,7 @@ Branch from the latest `main`. Use one module on the branch. Open a pull request
 - Module: shell
 - Status: open
 - Claimed-by: (none)
-- Files: `src/shell/**`, `src/main.ts`, `index.html`, `tests/shell/**`
+- Files in scope: `src/shell/**`, `src/main.ts`, `index.html`, `tests/shell/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
   - Pointer or touch input on a canvas becomes strokes through `createShell` and `addStroke`.
   - Finished strokes are visible as ink.
@@ -33,7 +36,7 @@ Branch from the latest `main`. Use one module on the branch. Open a pull request
 - Module: annotations
 - Status: open
 - Claimed-by: (none)
-- Files: `src/annotations/**`, `tests/annotations/**`
+- Files in scope: `src/annotations/**`, `tests/annotations/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
   - A function in this folder draws the current marks onto a canvas, including circle marks.
   - Tests cover the bookkeeping without Safari.
@@ -45,7 +48,7 @@ Branch from the latest `main`. Use one module on the branch. Open a pull request
 - Module: voice
 - Status: open
 - Claimed-by: (none)
-- Files: `src/voice/**`, `tests/voice/**`
+- Files in scope: `src/voice/**`, `tests/voice/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
   - A browser adapter sits behind the existing `VoiceAgent` interface and is the only place that touches the speech APIs.
   - Node tests still pass with no microphone. They keep using `createVoiceAgent`.
@@ -58,7 +61,7 @@ Branch from the latest `main`. Use one module on the branch. Open a pull request
 - Module: settings
 - Status: open
 - Claimed-by: (none)
-- Files: `src/settings/**`, `tests/settings/**`
+- Files in scope: `src/settings/**`, `tests/settings/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
   - A form renders `CopilotSettings` and writes changes through `applySettingsPatch`.
   - Defaults stay: algebra on, units on, feedback silent, annotation style drawn.
@@ -71,7 +74,7 @@ Branch from the latest `main`. Use one module on the branch. Open a pull request
 - Module: api
 - Status: open
 - Claimed-by: (none)
-- Files: `src/api/**`, `tests/api/**`
+- Files in scope: `src/api/**`, `tests/api/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
   - `completeStream` on the live provider yields chunks from a streaming response via the injected `HttpTransport`.
   - The stub provider still answers with no key and no network.
@@ -84,7 +87,7 @@ Branch from the latest `main`. Use one module on the branch. Open a pull request
 - Module: checker
 - Status: open
 - Claimed-by: (none)
-- Files: `src/checker/**`, `tests/checker/**`
+- Files in scope: `src/checker/**`, `tests/checker/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
   - Add tests for at least one fraction step, and document what the checker accepts in `src/checker/README.md`.
   - The existing cases stay green: `2x - 6 = 4` to `2x = -2` is broken, `2(x-3)=4` to `2x-6=4` is accepted, and `10 N + 2 m` is flagged.
@@ -96,9 +99,22 @@ Branch from the latest `main`. Use one module on the branch. Open a pull request
 - Module: tests
 - Status: open
 - Claimed-by: (none)
-- Files: `tests/fixtures/**` and a new test under `tests/fixtures` or `tests/support` that only reads the fixture
+- Files in scope: `tests/fixtures/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
-  - Add a JSON fixture with at least three sample statics lines (force sums or unit balances). Each item has the line text and an `expected` of `ok` or `broken`.
-  - A test reads the file and checks that shape.
+  - Add `tests/fixtures/statics.json` with at least three sample statics lines (force sums or unit balances). Each item has the line text and an `expected` of `ok` or `broken`.
+  - A test under `tests/fixtures/` reads the file and checks that shape.
   - Do not edit `src/checker` or `tests/checker` in that pull request. If the checker needs to understand the fixture, stop and open a module-change issue.
+  - `npm test` passes.
+
+### SC-008 — Workflow guide and agent entry point
+
+- Module: docs
+- Status: done
+- Claimed-by: cursor-agent
+- Files in scope: `AGENTS.md`, `CLAUDE.md`, `AGENT_GUIDE.md`, `README.md`, `WORK_QUEUE.md`, `DECISIONS.md`, `docs/**`, `.github/**`, `scripts/**`, `tests/support/**`, `tests/README.md`, `tsconfig.json`
+- Acceptance criteria:
+  - `docs/WORKFLOW.md` describes how Finn starts a session, assigns a task, reviews, squash-merges, and picks up the next task.
+  - `AGENTS.md` is the read-this-first page. `CLAUDE.md`, `README.md`, and `AGENT_GUIDE.md` point to it.
+  - Every task lists files in scope, and active tasks overlap only on `WORK_QUEUE.md`.
+  - CI checks that a pull request names a work-queue ID and stays inside that task's files.
   - `npm test` passes.

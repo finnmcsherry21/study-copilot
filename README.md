@@ -94,17 +94,20 @@ npm run check
 
 ## For AI coding agents
 
-Read [AGENT_GUIDE.md](AGENT_GUIDE.md) before you edit, then claim one open item in [WORK_QUEUE.md](WORK_QUEUE.md). Architecture choices already made are in [DECISIONS.md](DECISIONS.md). Add a new entry there before you change one.
+Start with [AGENTS.md](AGENTS.md). That page is the reading order, the way to claim a task, and the rule that you edit only files your task lists. [AGENT_GUIDE.md](AGENT_GUIDE.md) has the module map. [WORK_QUEUE.md](WORK_QUEUE.md) and [DECISIONS.md](DECISIONS.md) are the source of truth for who is doing what and what is already settled. [docs/WORKFLOW.md](docs/WORKFLOW.md) is Finn's day-to-day loop.
 
-Work lands through a pull request. `main` is for merged work. One module per branch, tests stay green, and secrets stay out of the repo.
+Work lands through a pull request. `main` changes when that pull request is merged. One task per branch, tests stay green, and secrets stay out of the repo.
 
 ## What is in the repo
 
 ```
 .
-├── AGENT_GUIDE.md          how agents coordinate
+├── AGENTS.md               read this first
+├── CLAUDE.md               points Claude at AGENTS.md
+├── AGENT_GUIDE.md          module map and hard rules
 ├── DECISIONS.md            architecture log
-├── WORK_QUEUE.md           tasks that do not overlap
+├── WORK_QUEUE.md           who is doing what
+├── docs/WORKFLOW.md        Finn's day-to-day loop
 ├── docs/LATENCY.md         300 ms budget
 ├── src/main.ts             browser entry, wiring only
 ├── src/shell/              page and strokes
