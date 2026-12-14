@@ -30,7 +30,7 @@ describe('work queue scope', () => {
     expect(findScopeOverlaps(tasks)).toEqual([])
     const byId = new Map(tasks.map((task) => [task.id, task]))
     expect(byId.get('SC-001')).toMatchObject({ owner: 'codex', status: 'in-progress' })
-    expect(byId.get('SC-006')).toMatchObject({ owner: 'bob', status: 'in-progress' })
+    expect(byId.get('SC-006')).toMatchObject({ owner: 'bob', status: 'done' })
     expect(byId.get('SC-009')).toMatchObject({ owner: 'codex', status: 'in-progress' })
   })
 
