@@ -19,6 +19,7 @@ function notebookEntry(): Plugin {
 }
 
 export default defineConfig({
+  base: '/study-copilot/',
   plugins: [notebookEntry()],
   server: {
     host: '127.0.0.1',
