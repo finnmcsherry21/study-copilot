@@ -140,7 +140,7 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Owner: codex
 - Status: done
 - Description: Reserve a task with a pull request so two agents cannot claim the same ID.
-- Files in scope: `AGENTS.md`, `WORK_QUEUE.md`, `docs/WORKFLOW.md`, `.github/workflows/ci.yml`, `scripts/task-reservation.ts`, `scripts/check-pr-reservation.ts`, `tests/support/task-reservation.test.ts`
+- Files in scope: `AGENTS.md`, `WORK_QUEUE.md`, `docs/WORKFLOW.md`, `.github/workflows/ci.yml`, `scripts/task-reservation.ts`, `scripts/check-pr-reservation.ts`, `tests/support/task-reservation.test.ts`, `tests/support/work-queue-scope.test.ts`
 - Acceptance criteria:
   - An agent must open a draft pull request that names its task before changing production code.
   - A new agent checks open draft pull requests as well as the queue before claiming work.
