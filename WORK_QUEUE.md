@@ -118,3 +118,58 @@ If the line already says `claimed` or `done`, leave it alone and pick another ta
   - Every task lists files in scope, and active tasks overlap only on `WORK_QUEUE.md`.
   - CI checks that a pull request names a work-queue ID and stays inside that task's files.
   - `npm test` passes.
+
+### SC-010 — Record the next study tasks
+
+- Module: docs
+- Status: done
+- Claimed-by: bob
+- Files in scope: `WORK_QUEUE.md`
+- Context: The next slices are written down before anyone starts them. This entry only records those tasks. It does not change the checker, the page, or the docs outside this file.
+- Acceptance criteria:
+  - The queue has an open task for reviewing a missed step on a schedule, an open task for attaching a personal note, and an open task for a progress summary.
+  - Those three tasks do not share a path with each other or with any other open task, except `WORK_QUEUE.md`.
+  - `npm test` passes.
+
+### SC-011 — Review a missed step on a schedule
+
+- Module: review
+- Status: open
+- Claimed-by: (none)
+- Files in scope: `src/review/**`, `tests/review/**`, `WORK_QUEUE.md`
+- Context: When a step is marked broken, the student should see that step again after a short gap, and after a longer gap once they get it right. This folder only schedules the review. It does not decide whether the step is correct, and it does not draw on the page. ADR-003 and ADR-008 apply. Putting the schedule on the page waits, because the page wiring is already claimed with the ink task.
+- Acceptance criteria:
+  - Recording a missed step schedules the first review one day later. The schedule takes the current time as an argument, so a test does not read the clock.
+  - A successful review moves the next review at least twice as far out as the previous gap.
+  - Missing that step again resets the gap to one day.
+  - Tests cover a miss, a success, and a second miss.
+  - The folder does not import the checker, the shell, or the model client.
+  - `npm test` passes.
+
+### SC-012 — Attach a personal note to a step
+
+- Module: notes
+- Status: open
+- Claimed-by: (none)
+- Files in scope: `src/notes/**`, `tests/notes/**`, `WORK_QUEUE.md`
+- Context: A student should be able to attach a short note to a step so they can read it back later. ADR-006 says search over old notes is retrieval and it waits: this task stores and lists the notes the student attaches. It does not add embeddings, a vector index, or a search call, and it does not call the model. Open a module-change issue and a new decision entry before any work in that direction. ADR-008 keeps this folder from importing the checker, the shell, or the model client.
+- Acceptance criteria:
+  - A function stores a note against a step id and lists the notes for that step, newest first.
+  - An empty note is rejected.
+  - Tests cover attach, list, and the empty note.
+  - The folder does not import another module and does not add a retrieval index.
+  - `npm test` passes.
+
+### SC-013 — Summarize checked steps
+
+- Module: progress
+- Status: open
+- Claimed-by: (none)
+- Files in scope: `src/progress/**`, `tests/progress/**`, `WORK_QUEUE.md`
+- Context: After a session, the student should see how many steps checked out and how many were broken. The summary takes those outcomes as input and returns the counts plus a one-line text summary a later page can show. It does not decide correctness (ADR-003) and it does not draw on the page. Page wiring waits, because that file is already claimed with the ink task.
+- Acceptance criteria:
+  - Given a list of step outcomes, the summary reports how many were ok, how many were broken, and the share that were ok.
+  - An empty list reports zeros and does not divide by zero.
+  - Tests cover an empty list and a mixed list.
+  - The folder does not import the checker or the shell.
+  - `npm test` passes.
