@@ -1,6 +1,25 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+
+function notebookEntry(): Plugin {
+  return {
+    name: 'notebook-entry',
+    transformIndexHtml: {
+      order: 'pre',
+      handler() {
+        return [
+          {
+            tag: 'script',
+            attrs: { type: 'module', src: '/src/notebook/boot.ts' },
+            injectTo: 'body',
+          },
+        ]
+      },
+    },
+  }
+}
 
 export default defineConfig({
+  plugins: [notebookEntry()],
   server: {
     host: '127.0.0.1',
     port: 5173,

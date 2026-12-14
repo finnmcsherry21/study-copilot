@@ -504,3 +504,17 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
   - Tests cover an empty list and one hint.
   - The folder does not import the shell or annotations.
   - `npm test` passes.
+
+### SC-035 — Mount the typed notebook
+
+- Module: notebook
+- Owner: bob
+- Status: done
+- Description: Show the typed notebook at the top of the page, without editing the ink shell.
+- Files in scope: `src/notebook/**`, `tests/notebook/**`, `vite.config.ts`, `WORK_QUEUE.md`
+- Context: `src/main.ts` and `index.html` belong to the ink task, so this folder is a second composition root. Vite injects it beside the existing page. The student can type a step, open the algebra, statics, and Ohm samples, and see OK or Broken from the local checker. Saves and the history list use the modules those tasks already shipped.
+- Acceptance criteria:
+  - Opening the built page loads the notebook without changing `index.html` or `src/main.ts`.
+  - The algebra sample flags `2x = -2`. The statics and Ohm samples flag their broken steps.
+  - A checked step can be saved and listed again.
+  - `npm test` passes.
