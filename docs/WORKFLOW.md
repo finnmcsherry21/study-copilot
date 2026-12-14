@@ -1,13 +1,11 @@
 # Workflow
 
-This is how Finn McSherry works on Study Copilot, and how agents should keep up.
-
-Finn iterates fast. He writes the assignment down, hands it to an agent, looks at the result, and moves to the next slice. Several agents can be in the repo at once: Grok Bot cloud agents, Claude connected to the same repository, and others. They stay aligned because two files are the source of truth:
+This is how Bob and Codex work on Study Copilot without waiting on Finn. Two files are the source of truth:
 
 - `WORK_QUEUE.md` says who is doing what.
 - `DECISIONS.md` says what is already settled.
 
-If those files and a pull request disagree, the files win until a pull request updates them.
+If those files and a pull request disagree, the files win until a pull request updates them. `AGENTS.md` is the rule page. This file is the same loop, written as a session.
 
 ## Start a session
 
@@ -19,40 +17,41 @@ If those files and a pull request disagree, the files win until a pull request u
    ```
 
 2. Check CI. Open the Actions tab for this repository and confirm the newest run on `main` is green. A red run is the first thing to deal with, before new feature work.
-3. Read `WORK_QUEUE.md` from the top. Note which tasks are `open`, which are `claimed`, and who `claimed-by` names.
+3. Read `WORK_QUEUE.md` from the top. Note which tasks are `queued`, which are `in-progress`, and which `Owner` is `bob`, `codex`, or `unassigned`.
 4. Skim `DECISIONS.md` for entries dated after your last session. Those are the rules for the next task.
 
-## Write a task and hand it to an agent
+## Write a task
 
-Add the task to `WORK_QUEUE.md` before anyone starts coding. Use the next free ID. Give the agent enough written context that they can work without guessing.
+Add the task to `WORK_QUEUE.md` before anyone starts coding. Use the next free ID.
 
 ```markdown
 ### SC-0XX — Short name
 
 - Module: shell
-- Status: open
-- Claimed-by: (none)
+- Owner: unassigned
+- Status: queued
+- Description: One line a student or a reviewer can read.
 - Files in scope: `src/shell/**`, `tests/shell/**`, `WORK_QUEUE.md`
 - Context: What the student is doing on the page, and which ADR in DECISIONS.md applies.
 - Acceptance criteria:
-  - What Finn can see, or the test name that should pass.
+  - What the student can see, or the test name that should pass.
   - `npm test` passes.
 ```
 
-Write the context in plain sentences. Name the files in scope. Name acceptance criteria a reviewer can check without being a specialist. `WORK_QUEUE.md` belongs on every task, because claiming the task edits that file. Two active tasks may both list `WORK_QUEUE.md`. They may not both list any other path.
+Write the context in plain sentences. Name the files in scope. Name acceptance criteria a reviewer can check without being a specialist. `WORK_QUEUE.md` belongs on every task, because claiming the task edits that file. Two active tasks may both list `WORK_QUEUE.md` and `DESIGN_QUESTIONS.md`. They may not both list any other path.
 
-Leave `Status: open` and `Claimed-by: (none)` when any agent may take it. When you hand the task to one agent, set `Claimed-by` to that agent so the others skip it.
+Leave `Owner: unassigned` and `Status: queued` when either agent may take it. Claim it by setting `Owner` to `bob` or `codex` and `Status` to `in-progress`.
 
-The exact claim steps for the agent are in `AGENTS.md`.
+The exact claim steps are in `AGENTS.md`.
 
 ## Review the output
 
-Open the pull request. You are checking that the agent did the task you wrote.
+Open the pull request. Check that the agent did the task.
 
 - The title or body names the task ID, such as the `SC-` number in the queue.
-- CI is green. The scope check is part of that: the pull request must name a real task, and every changed file must sit in that task's files in scope.
+- CI is green. The scope check is part of that: the pull request must name a real task, and every changed file must sit in that task's files in scope. `DESIGN_QUESTIONS.md` is allowed on any task pull request.
 - The pull request checklist is filled in.
-- The files list matches "Files in scope". A surprise file means the agent left the assignment. Send it back, or update the queue first if you now want that file included.
+- The files list matches "Files in scope". A surprise file means the agent left the assignment.
 - Behavior changes come with tests. Read the test names. They should sound like the acceptance criteria.
 - The diff has no `.env` file and no API key.
 - If the public interface changed, `DECISIONS.md` has a new entry and the old entries are still there.
@@ -61,7 +60,9 @@ You do not have to re-derive the algebra. The test named in the task is the evid
 
 ## Merge
 
-`main` changes when a pull request is merged. On the pull request, choose **Squash and merge**. One task becomes one commit on `main`, which is easier to read and easier to undo.
+Any agent may squash-merge another agent's pull request once CI passes and the PR names a task ID. Finn's manual merge step is removed, and merging is now agent-driven.
+
+On the pull request, choose **Squash and merge**. One task becomes one commit on `main`, which is easier to read and easier to undo.
 
 After the merge:
 
@@ -71,4 +72,6 @@ After the merge:
 
 ## Pick up the next task
 
-Read the queue again. Take the lowest `open` ID, or write the next task the same way as above. One task, one branch, one pull request. If a task grows past its file list, add a new ID for the extra slice instead of quietly editing files that belong to someone else.
+When an agent finishes a task, it automatically picks up the next open, unclaimed task, without being prompted, working toward a usable prototype. An open, unclaimed task is the lowest `queued` ID whose Owner is `unassigned`.
+
+One task, one branch, one pull request. Branch from the latest `main` as `bob/*` or `codex/*`. If a task grows past its file list, add a new ID for the extra slice instead of quietly editing files that belong to someone else.

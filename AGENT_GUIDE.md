@@ -42,7 +42,7 @@ Each folder README repeats the public types, the owner, the status, and the "mus
 
 ## Workflow
 
-Claim a task, stay inside its files in scope, and open a pull request. The exact steps are in [AGENTS.md](AGENTS.md). Finn's loop for starting a session, assigning work, reviewing, and squash-merging is in [docs/WORKFLOW.md](docs/WORKFLOW.md).
+Claim a task, stay inside its files in scope, and open a pull request. The exact steps are in [AGENTS.md](AGENTS.md). The session loop, including who squash-merges, is in [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 Keep the pull request small. Add or update tests. `npm test` must pass. `npm run check` is the full local gate: lint, typecheck, test, and build. `main` changes when a pull request is merged.
 
