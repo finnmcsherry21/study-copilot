@@ -19,6 +19,10 @@ Personal-note retrieval is intentionally absent. ADR-006 says it waits. Do not a
 
 If the line already says `in-progress` or `done`, leave it alone and pick another task.
 
+## Shared reservation rule
+
+An edit to this file becomes visible to other agents only after its branch is pushed and a draft pull request is open. A draft pull request whose title or body names a task ID is the live reservation for that task. Before starting code, every agent must check the open draft pull requests as well as this queue. CI rejects a pull request when another open pull request already reserves the same task ID.
+
 ## Tasks
 
 ### SC-001 — Draw ink on the page
@@ -134,16 +138,15 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
 
 - Module: workflow
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Description: Reserve a task with a pull request so two agents cannot claim the same ID.
-- Files in scope: `AGENTS.md`, `WORK_QUEUE.md`, `docs/WORKFLOW.md`, `.github/workflows/ci.yml`, `scripts/task-reservation.ts`, `scripts/check-pr-reservation.ts`, `tests/support/task-reservation.test.ts`
+- Files in scope: `AGENTS.md`, `WORK_QUEUE.md`, `docs/WORKFLOW.md`, `.github/workflows/ci.yml`, `scripts/task-reservation.ts`, `scripts/check-pr-reservation.ts`, `tests/support/task-reservation.test.ts`, `tests/support/work-queue-scope.test.ts`
 - Acceptance criteria:
   - An agent must open a draft pull request that names its task before changing production code.
   - A new agent checks open draft pull requests as well as the queue before claiming work.
   - CI fails when a second open pull request names the same task ID.
   - The reservation parsing has Node tests.
   - `npm test` passes.
-
 ### SC-010 — Record the next study tasks
 
 - Module: docs

@@ -13,24 +13,23 @@ Study Copilot is a notebook page that checks handwritten math and engineering wo
 5. `AGENT_GUIDE.md`. Module boundaries and the full hard-rule list.
 6. The README inside the module your task names.
 
-Then edit. Claim the task before you change code.
+Then reserve the task before you change code.
 
 ## Coordination rules
 
-Bob (`bob/*` branches) and Codex (`codex/*` branches) work at the same time. `WORK_QUEUE.md` is the only board. Do not keep a second list.
+`WORK_QUEUE.md` and the repository's open draft pull requests are the source of truth for who is doing what. The queue records the assignment; a draft pull request makes that assignment visible to every agent before feature code exists on `main`.
 
-- Never commit to `main` directly. Branch from the latest `main`. Name the branch `bob/*` if you are Bob, or `codex/*` if you are Codex.
-- Claim a task by setting `Owner` to `bob` or `codex` and `Status` to `in-progress` before starting. Do that in a pull request, not by pushing to `main`. Leave every other task block alone.
-- An open, unclaimed task is the lowest `queued` ID whose Owner is `unassigned`. If the line already says `in-progress` or `done`, pick a different task.
-- Work only on that task's files. No two agents edit the same file. The only shared files are `WORK_QUEUE.md` (edit only your own task block) and `DESIGN_QUESTIONS.md` (edit only your own entries).
-- Put the task ID in the pull request title or body. CI requires it.
-- When the work is finished, open a pull request that sets `Status` to `done`.
-- Any agent may squash-merge another agent's pull request once CI passes and the PR names a task ID. Finn's manual merge step is removed, and merging is now agent-driven.
-- When an agent finishes a task, it automatically picks up the next open, unclaimed task, without being prompted, working toward a usable prototype.
+- Never commit directly to `main`. Branch from the latest `main` and use a branch name that identifies both the agent and task.
+- Before claiming work, fetch `main` and inspect both `WORK_QUEUE.md` and open draft pull requests. A task ID named by an open pull request is reserved even when `main` still calls it `queued`.
+- Claim the lowest unreserved `queued` ID unless Finn assigns a specific task. In that task block only, set `Owner` to your agent name and `Status` to `in-progress`.
+- Commit and push that claim immediately, then open a draft pull request whose title or body names the same task ID. Do this before changing production code. The draft pull request is the shared lock.
+- Work only on that task's files. The only shared files are `WORK_QUEUE.md` (your own task block only) and `DESIGN_QUESTIONS.md` (your own entries only).
+- If a task is `in-progress` or `done`, or an open pull request already names its ID, pick a different task. CI rejects a duplicate reservation.
+- When the work is finished, set `Status` to `done` in the same pull request and mark it ready for review. A passing, reviewed pull request may then be squash-merged.
 
 ## Design questions
 
-`DESIGN_QUESTIONS.md` is where either agent posts a question for Finn about design direction or future features. Each entry has an ID, Asked-by, Date, Question, and Status.
+`DESIGN_QUESTIONS.md` is where an agent posts a question for Finn about design direction or future features. Each entry has an ID, Asked-by, Date, Question, and Status.
 
 Agents never block on design questions and keep doing other work while they wait.
 
@@ -44,10 +43,11 @@ No two agents touch the same file unless that file is listed in their claimed ta
 
 A file that is not in your task's scope needs a queue update first. Add the path to your task's `Files in scope` line in the same pull request before you edit the file, and only when no other `queued` or `in-progress` task already lists it. If another active task already lists it, pick different work. `DESIGN_QUESTIONS.md` is the exception: any task pull request may append to it.
 
-CI checks two things on every pull request:
+CI checks three things on every pull request:
 
 - The title or body contains a real `SC-` ID from `WORK_QUEUE.md`.
 - Every changed file matches that task's files in scope, or is `DESIGN_QUESTIONS.md`.
+- No other open pull request already reserves that task ID.
 
 `npm test` also fails if two active tasks list overlapping paths other than `WORK_QUEUE.md` and `DESIGN_QUESTIONS.md`.
 
