@@ -9,6 +9,7 @@ The app shell is the notebook page. It owns the canvas surface, the page, and th
 Import from `src/shell` (this folder's `index.ts`).
 
 - `createShell(pageId?)` returns an `AppShell`
+- `mountNotebookCanvas(container, shell)` mounts the pointer-aware base ink canvas and returns a cleanup function
 - `AppShell.page` is the current `NotebookPage`
 - `AppShell.addStroke(points)` stores one finished stroke and tells listeners
 - `AppShell.onStrokeFinished(handler)` subscribes to that moment
@@ -22,7 +23,7 @@ Unassigned. Product owner: Finn McSherry (@finnmcsherry21). Claim a shell task i
 
 ## Status
 
-Stub. Strokes are stored in memory. Nothing is drawn from the pointer yet.
+The base ink canvas captures Pointer Events, which cover touch, Apple Pencil, mouse, and trackpad input in iPad Safari and modern desktop browsers. It redraws stored strokes after a resize and uses the device pixel ratio so ink stays sharp on high-density screens. Browser-only pixel drawing stays in `mount-notebook-canvas.ts`; the shell bookkeeping is covered by Node tests.
 
 ## Must not touch
 

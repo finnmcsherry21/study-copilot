@@ -21,9 +21,9 @@ If the line already says `claimed` or `done`, leave it alone and pick another ta
 ### SC-001 — Draw ink on the page
 
 - Module: shell
-- Status: open
-- Claimed-by: (none)
-- Files in scope: `src/shell/**`, `src/main.ts`, `index.html`, `tests/shell/**`, `WORK_QUEUE.md`
+- Status: done
+- Claimed-by: codex
+- Files in scope: `src/shell/**`, `src/main.ts`, `index.html`, `tests/shell/**`, `DECISIONS.md`, `WORK_QUEUE.md`
 - Acceptance criteria:
   - Pointer or touch input on a canvas becomes strokes through `createShell` and `addStroke`.
   - Finished strokes are visible as ink.
