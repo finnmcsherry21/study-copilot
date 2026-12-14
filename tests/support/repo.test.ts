@@ -26,4 +26,17 @@ describe('repo guideposts', () => {
     }
     expect(readFileSync(join(root, 'tests', 'README.md'), 'utf8')).toContain('## Must not touch')
   })
+
+  it('points agents at AGENTS.md first', () => {
+    const agents = readFileSync(join(root, 'AGENTS.md'), 'utf8')
+    expect(agents).toContain('Read this file first')
+    expect(agents).toContain('Files in scope')
+    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toContain('AGENTS.md')
+    expect(readFileSync(join(root, 'README.md'), 'utf8')).toContain('AGENTS.md')
+    expect(readFileSync(join(root, 'AGENT_GUIDE.md'), 'utf8')).toContain('AGENTS.md')
+    const workflow = readFileSync(join(root, 'docs', 'WORKFLOW.md'), 'utf8')
+    expect(workflow).toContain('WORK_QUEUE.md')
+    expect(workflow).toContain('DECISIONS.md')
+    expect(workflow).toContain('Squash and merge')
+  })
 })

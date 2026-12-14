@@ -8,7 +8,7 @@
 
 ## Work queue
 
-<!-- SC-00X, or "none" -->
+<!-- Write the one task ID from WORK_QUEUE.md on the next line. -->
 
 ## Checklist
 
@@ -17,4 +17,5 @@
 - [ ] Tests cover the change, and `npm test` passes
 - [ ] I did not commit a secret, an API key, or a `.env` file
 - [ ] If a public interface changed, this pull request adds a `DECISIONS.md` entry
+- [ ] The title or body names one work-queue ID, and every changed file is in that task's files in scope
 - [ ] If this claims or finishes queued work, `WORK_QUEUE.md` is updated here

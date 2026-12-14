@@ -7,7 +7,7 @@ Tests lock the public behavior of each module and the walls between modules. `np
 ## Public interface
 
 - One folder per module: `tests/shell`, `tests/annotations`, `tests/voice`, `tests/settings`, `tests/api`, `tests/checker`
-- `tests/support` checks boundaries and the guidepost docs
+- `tests/support` checks boundaries, the guidepost docs, and that active work-queue tasks do not share files
 - A test imports that module's public index, `vitest`, and Node built-ins
 - Run everything with `npm test`
 
