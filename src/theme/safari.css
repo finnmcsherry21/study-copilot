@@ -1,0 +1,79 @@
+body {
+  margin: 0;
+  background: #f7f4ee;
+  color: #1c1915;
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: 18px;
+}
+
+.step-panel,
+.notebook {
+  box-sizing: border-box;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.step-heading,
+.notebook-title {
+  font-size: 28px;
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+
+.step-label,
+.notebook-note {
+  display: block;
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 0 0 12px;
+}
+
+.step-input,
+.step-check,
+.demo-button,
+.history-button {
+  font: inherit;
+  font-size: 18px;
+  min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.step-input {
+  padding: 12px;
+  margin-top: 6px;
+  border: 1px solid #c8bfb2;
+  border-radius: 10px;
+  background: #fffdf8;
+}
+
+.step-check,
+.demo-button,
+.history-button {
+  margin-top: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #1c1915;
+  color: #f7f4ee;
+}
+
+.step-verdict {
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 16px 0 0;
+}
+
+.step-verdict[data-ok='true'] {
+  color: #0d6b3a;
+}
+
+.step-verdict[data-ok='false'] {
+  color: #9b1c1c;
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
