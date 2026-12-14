@@ -85,8 +85,8 @@ If the line already says `claimed` or `done`, leave it alone and pick another ta
 ### SC-006 — Fraction steps in the checker
 
 - Module: checker
-- Status: open
-- Claimed-by: (none)
+- Status: done
+- Claimed-by: bob
 - Files in scope: `src/checker/**`, `tests/checker/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
   - Add tests for at least one fraction step, and document what the checker accepts in `src/checker/README.md`.
