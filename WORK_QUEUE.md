@@ -295,8 +295,8 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
 ### SC-020 — Demo one problem end to end
 
 - Module: demo
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Description: Play one sample problem from the first line to the last so the page has a full path.
 - Files in scope: `src/demo/**`, `tests/demo/**`, `WORK_QUEUE.md`
 - Context: A usable prototype needs one problem a student can follow from the first line to the last. This folder holds that script: the lines, in order, and whether each step is ok or broken. It does not judge the lines and it does not draw them. The page can play the script once the shell is free. ADR-003 applies.
