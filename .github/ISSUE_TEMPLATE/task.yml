@@ -1,0 +1,42 @@
+name: Task
+description: Claim work, or propose a new task that fits one module
+title: "task: "
+body:
+  - type: input
+    id: task-id
+    attributes:
+      label: Work queue ID
+      description: An existing ID such as SC-001, or "new" if this task is not on the queue yet.
+      placeholder: SC-001
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      description: The one folder this work may edit.
+      options:
+        - shell
+        - annotations
+        - voice
+        - settings
+        - api
+        - checker
+        - tests
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: What a reviewer can check. Name the tests that should pass.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files you expect to touch
+      description: Stay inside that module. List src/main.ts only for shell work.
+    validations:
+      required: true

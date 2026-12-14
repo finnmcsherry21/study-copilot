@@ -1,0 +1,41 @@
+name: Module change
+description: Ask before changing a module boundary or a public interface
+title: "module-change: "
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options:
+        - shell
+        - annotations
+        - voice
+        - settings
+        - api
+        - checker
+        - tests
+        - several
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+      description: What would change in the public interface, or which folder would start owning code it does not own today?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why the current boundary is not enough
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: I will add a DECISIONS.md entry in the same pull request that changes the interface
+          required: true
+        - label: I have not started rewriting another agent's finished module
+          required: true

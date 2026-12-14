@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { createShell } from '../../src/shell'
+
+describe('app shell', () => {
+  it('stores a finished stroke and notifies listeners', () => {
+    const shell = createShell('page-1')
+    const seen: string[] = []
+    shell.onStrokeFinished((stroke) => {
+      seen.push(stroke.id)
+    })
+
+    const stroke = shell.addStroke([
+      { x: 0, y: 0, t: 0 },
+      { x: 3, y: 4, t: 16 },
+    ])
+
+    expect(shell.page.id).toBe('page-1')
+    expect(shell.page.strokes).toHaveLength(1)
+    expect(shell.page.strokes[0]?.id).toBe(stroke.id)
+    expect(stroke.points).toEqual([
+      { x: 0, y: 0, t: 0 },
+      { x: 3, y: 4, t: 16 },
+    ])
+    expect(seen).toEqual([stroke.id])
+  })
+
+  it('keeps the stored stroke when the caller mutates the returned points', () => {
+    const shell = createShell()
+    const stroke = shell.addStroke([{ x: 1, y: 2, t: 0 }])
+    const returned = stroke.points[0]
+    expect(returned).toBeDefined()
+    if (!returned) return
+    returned.x = 99
+    expect(shell.page.strokes[0]?.points[0]?.x).toBe(1)
+  })
+})

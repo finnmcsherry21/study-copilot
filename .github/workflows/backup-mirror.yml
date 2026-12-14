@@ -1,0 +1,46 @@
+name: Backup mirror
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 12 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: Bundle the repository and mirror it when configured
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create a git bundle
+        run: git bundle create study-copilot.bundle --all
+
+      - name: Verify the bundle
+        run: git bundle verify study-copilot.bundle
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-copilot-git-bundle
+          path: study-copilot.bundle
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Push to the mirror remote when MIRROR_URL is set
+        env:
+          MIRROR_URL: ${{ secrets.MIRROR_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MIRROR_URL}" ]; then
+            echo "MIRROR_URL secret is not set. Skipping mirror push."
+            exit 0
+          fi
+          git push "${MIRROR_URL}" HEAD:main

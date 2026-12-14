@@ -1,0 +1,69 @@
+# Decisions
+
+Architecture decisions for Study Copilot. Each entry records the date, the decision, why it was chosen, and what else was considered.
+
+Add a new entry when you change one of these. Leave old entries in place so the history stays readable. Open a module-change issue before an entry that moves a responsibility across folders or changes a public interface another agent already built against.
+
+## ADR-001 — Website first, native iPad later
+
+- Date: 2026-12-14
+- Status: accepted
+- Decision: The first app is a website aimed at iPad Safari. A native iPad app can follow once the page, the checker, and the voice loop feel right in the browser.
+- Rationale: One TypeScript codebase can be opened on an iPad immediately, and agents can run it with a local dev server. Safari is the browser the target student already has on the iPad they take notes on.
+- Alternatives considered: A native Swift app first would put the canvas closer to the Apple Pencil, and it would also block every agent that does not have Xcode. React Native or a wrapper around the website can wait until the page behavior is settled.
+
+## ADR-002 — Vite, TypeScript, and vitest
+
+- Date: 2026-12-14
+- Status: accepted
+- Decision: The app is TypeScript, bundled with Vite, and tested with vitest. There is no UI framework in the scaffold.
+- Rationale: Vite is the usual toolchain for a TypeScript website: `npm run dev` serves the page, `npm run build` emits static files Safari can open, and vitest runs in the same family of tools so there is not a second build system to learn. The product is a canvas plus a few controls. Plain TypeScript is enough until a settings screen or page chrome gets hard to manage. Node.js 22 is the version CI installs.
+- Alternatives considered: Next.js adds a server this app does not need yet. A React starter adds component concepts before the canvas exists. Hand-written script tags would not give typechecking or a shared test runner. Keeping React available as a later addition is cheaper than starting with it.
+
+## ADR-003 — The checker decides, the model explains
+
+- Date: 2026-12-14
+- Status: accepted
+- Decision: Step correctness is a deterministic computer-algebra and units decision. The frontier model explains a mistake, tutors, and later writes quiz questions.
+- Rationale: A dropped minus sign has to be flagged the same way every time, and it has to be flagged fast. A model can phrase the hint. It is the wrong place to be the source of truth for `2x - 6 = 4` followed by `2x = -2`.
+- Alternatives considered: Asking the model to accept or reject the step would couple the circle to network latency and to a judgment that can change between calls. A fully manual checker with no model would lose the tutor, which is the rest of the product.
+
+## ADR-004 — math.js is the checker engine
+
+- Date: 2026-12-14
+- Status: accepted
+- Decision: `src/checker` uses math.js. Algebra lines are compared with `rationalize`: each equation becomes "left minus right", and a single-variable step is accepted when those polynomials are non-zero constant multiples. Units use `evaluate`, which knows newtons, meters, and the other SI names math.js ships. Both calls stay in the page process.
+- Rationale: One library covers the sample algebra steps and the sample units mismatch, and it runs in the browser so the 300 ms path does not wait on the network. Distribution (`2(x-3)=4` to `2x-6=4`) and a wrong sign (`2x - 6 = 4` to `2x = -2`) fall out of the polynomial comparison. The version is math.js 15, which includes the fixes for the earlier object-property advisories. Student text is limited to a small character set before it is parsed.
+- Alternatives considered: Letting the model judge the step is rejected in ADR-003. A handwritten parser would have to grow units, polynomials, and implicit multiplication (`2x`, `2(x-3)`) on its own. Other computer-algebra libraries were a second dependency for a job math.js already does. With two or more symbols, math.js does not return the coefficient list this comparison uses, so those steps currently need an exact residual match. That limit is written in `src/checker/README.md` and is a checker task, not a new library.
+
+## ADR-005 — One model client, keys only from the environment
+
+- Date: 2026-12-14
+- Status: accepted
+- Decision: `src/api` is the only module that can call a frontier model. Providers sit behind `ModelProvider`. The default provider is a stub that needs no key. A live OpenAI-compatible provider reads `STUDY_COPILOT_API_KEY` and related variables from the environment. `.env` is gitignored. `.env.example` lists the names and leaves the values empty.
+- Rationale: Agents will edit this repo in parallel. A single door makes it obvious where a key could leak, and a stub keeps tests and `npm run dev` working on a machine with no secret. The live call is built so tests pass a fake transport and never open a socket.
+- Alternatives considered: Calling `fetch` from the shell, the voice agent, or the checker would scatter keys and put the network on the hot path. Checking a key into the repo or into an example file with a real value would publish it. A provider-specific SDK for each vendor can wrap the same interface later.
+
+## ADR-006 — Retrieval later, no fine-tuning
+
+- Date: 2026-12-14
+- Status: accepted
+- Decision: Search over a student's old notes will be retrieval (find relevant pages, pass them to the model). It is a later paid feature. This scaffold does not add a retrieval module, embeddings, or a training pipeline. Fine-tuning is not the plan.
+- Rationale: The notes a mechanical engineering student already has are the value, and they change every week. Retrieval can use those pages as they are. Fine-tuning would freeze a copy, cost more to repeat, and is a poor fit for "what did I write in statics last term?" The page, the checker, and the voice loop have to exist before search is useful.
+- Alternatives considered: Fine-tuning a model on the student's notes was the other way to make answers personal. It is slower to update and harder for agents to operate safely. Starting a retrieval folder now would invite parallel agents to invent a second product before the notebook page works.
+
+## ADR-007 — 300 ms to the error mark
+
+- Date: 2026-12-14
+- Status: accepted
+- Decision: An error annotation is targeted to appear within 300 ms of the student finishing a stroke or a line. Stroke capture, recognition, the local CAS check, and drawing the mark share that budget. The model explanation is allowed to stream after the mark is on the page. The stage table, and which numbers are measured, lives in `docs/LATENCY.md`.
+- Rationale: The product only feels preventive if the circle shows up before the student builds the next line on the bad one. A round trip to a frontier model does not fit that window. The local checker does.
+- Alternatives considered: Waiting for the model's agreement before drawing would blow the budget. A looser budget of a second or more would let errors propagate, which is the failure the app exists to prevent.
+
+## ADR-008 — One folder per responsibility, one wiring file
+
+- Date: 2026-12-14
+- Status: accepted
+- Decision: Shell, annotations, voice, settings, the model client, and the checker are separate folders. Each publishes a typed interface from its `index.ts`. Modules do not import each other. `src/main.ts` is the composition root and may import public indexes only. Tests in `tests/support/boundaries.test.ts` enforce the import walls. Agents claim one queue item, use one branch, and open a pull request. `main` is updated by merge. `CODEOWNERS` names @finnmcsherry21.
+- Rationale: Several agents will edit this repo at once. A shared file that every feature wants to rewrite is how they collide. Small public interfaces let one agent finish the checker while another draws ink, as long as neither rewrites the other's folder.
+- Alternatives considered: A single `src` tree with free imports is faster for one author and brittle for a queue of agents. A microservice per feature is far more machine than a website needs. Letting any module import any other module would make the boundary test meaningless and the ownership list decorative.
