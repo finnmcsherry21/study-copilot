@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Three sample problems the notebook can preload: an algebra chain that ends on the wrong step `2x = -2`, a statics force sum, and Ohm's law.
+Three sample problems the notebook can preload: an algebra chain that ends on the wrong step `2x = -2`, a statics force sum, and Ohm's law (`12 = 2 * R` to `R = 6`, with `R = 24` flagged).
 
 ## Public interface
 

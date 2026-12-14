@@ -33,7 +33,7 @@ const problems: readonly DemoProblem[] = [
     id: 'ohms',
     title: "Ohm's law, V = I R",
     steps: [
-      { previous: 'V = I * R', next: '12 = 2 * R', expected: 'ok' },
+      { previous: '12 = 2 * R', next: '2 * R = 12', expected: 'ok' },
       { previous: '12 = 2 * R', next: 'R = 6', expected: 'ok' },
       { previous: '12 = 2 * R', next: 'R = 24', expected: 'broken' },
     ],
