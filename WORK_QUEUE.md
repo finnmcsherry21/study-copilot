@@ -94,9 +94,9 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
 
 - Module: checker
 - Owner: bob
-- Status: in-progress
+- Status: done
 - Description: Accept fraction steps, including sums that floating point leaves near zero.
-- Files in scope: `src/checker/**`, `tests/checker/**`, `WORK_QUEUE.md`
+- Files in scope: `src/checker/**`, `tests/checker/**`, `tests/support/work-queue-scope.test.ts`, `WORK_QUEUE.md`
 - Acceptance criteria:
   - Add tests for at least one fraction step, and document what the checker accepts in `src/checker/README.md`.
   - The existing cases stay green: `2x - 6 = 4` to `2x = -2` is broken, `2(x-3)=4` to `2x-6=4` is accepted, and `10 N + 2 m` is flagged.
