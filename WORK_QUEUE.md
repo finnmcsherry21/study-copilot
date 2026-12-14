@@ -144,6 +144,19 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
   - The reservation parsing has Node tests.
   - `npm test` passes.
 
+### SC-010 — Record the next study tasks
+
+- Module: docs
+- Owner: bob
+- Status: done
+- Description: Write down the next study slices before anyone starts them.
+- Files in scope: `WORK_QUEUE.md`
+- Context: The next slices are written down before anyone starts them. This entry only records those tasks. It does not change the checker, the page, or the docs outside this file.
+- Acceptance criteria:
+  - The queue has an open task for reviewing a missed step on a schedule, an open task for attaching a personal note, and an open task for a progress summary.
+  - Those three tasks do not share a path with each other or with any other open task, except `WORK_QUEUE.md`.
+  - `npm test` passes.
+
 ### SC-011 — Review a missed step on a schedule
 
 - Module: review
