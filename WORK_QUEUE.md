@@ -236,8 +236,8 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
 ### SC-016 — Save problems and steps on the device
 
 - Module: storage
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Description: Save problems and steps on the device so they are still there after a reload.
 - Files in scope: `src/storage/**`, `tests/storage/**`, `WORK_QUEUE.md`
 - Context: A study session is useless if the page forgets the problem when Safari reloads. This folder saves problems and their steps through an injected key-value store, so tests do not need a browser and the checker stays offline. ADR-005 and ADR-008 apply. No network call.
