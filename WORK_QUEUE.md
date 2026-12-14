@@ -252,8 +252,8 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
 ### SC-017 — List past problems
 
 - Module: history
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Description: Show a list of past problems the student can open again.
 - Files in scope: `src/history/**`, `tests/history/**`, `WORK_QUEUE.md`
 - Context: After a few problems, the student needs to see what they already attempted. This folder lists problems newest first. It does not save them and it does not draw the page. The caller passes the saved records in. ADR-008 applies.
