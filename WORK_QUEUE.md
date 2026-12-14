@@ -16,6 +16,10 @@ Personal-note retrieval is intentionally absent. ADR-006 says it waits. Do not a
 
 If the line already says `claimed` or `done`, leave it alone and pick another task.
 
+## Shared reservation rule
+
+An edit to this file becomes visible to other agents only after its branch is pushed and a draft pull request is open. A draft pull request whose title or body names a task ID is the live reservation for that task. Before starting code, every agent must check the open draft pull requests as well as this queue. CI rejects a pull request when another open pull request already reserves the same task ID.
+
 ## Tasks
 
 ### SC-001 — Draw ink on the page
@@ -117,4 +121,17 @@ If the line already says `claimed` or `done`, leave it alone and pick another ta
   - `AGENTS.md` is the read-this-first page. `CLAUDE.md`, `README.md`, and `AGENT_GUIDE.md` point to it.
   - Every task lists files in scope, and active tasks overlap only on `WORK_QUEUE.md`.
   - CI checks that a pull request names a work-queue ID and stays inside that task's files.
+  - `npm test` passes.
+
+### SC-009 — Remote task reservations
+
+- Module: workflow
+- Status: done
+- Claimed-by: codex
+- Files in scope: `AGENTS.md`, `WORK_QUEUE.md`, `docs/WORKFLOW.md`, `.github/workflows/ci.yml`, `scripts/task-reservation.ts`, `scripts/check-pr-reservation.ts`, `tests/support/task-reservation.test.ts`
+- Acceptance criteria:
+  - An agent must open a draft pull request that names its task before changing production code.
+  - A new agent checks open draft pull requests as well as the queue before claiming work.
+  - CI fails when a second open pull request names the same task ID.
+  - The reservation parsing has Node tests.
   - `npm test` passes.

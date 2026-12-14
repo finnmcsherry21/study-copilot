@@ -2,9 +2,9 @@
 
 This is how Finn McSherry works on Study Copilot, and how agents should keep up.
 
-Finn iterates fast. He writes the assignment down, hands it to an agent, looks at the result, and moves to the next slice. Several agents can be in the repo at once: Grok Bot cloud agents, Claude connected to the same repository, and others. They stay aligned because two files are the source of truth:
+Finn iterates fast. He writes the assignment down, hands it to an agent, looks at the result, and moves to the next slice. Several agents can be in the repo at once: Grok Bot cloud agents, Claude connected to the same repository, and others. They stay aligned because the queue records work and a draft pull request makes a reservation visible before the work reaches `main`.
 
-- `WORK_QUEUE.md` says who is doing what.
+- `WORK_QUEUE.md` says who is doing what, and open draft pull requests show the live reservations.
 - `DECISIONS.md` says what is already settled.
 
 If those files and a pull request disagree, the files win until a pull request updates them.
@@ -19,7 +19,7 @@ If those files and a pull request disagree, the files win until a pull request u
    ```
 
 2. Check CI. Open the Actions tab for this repository and confirm the newest run on `main` is green. A red run is the first thing to deal with, before new feature work.
-3. Read `WORK_QUEUE.md` from the top. Note which tasks are `open`, which are `claimed`, and who `claimed-by` names.
+3. Read `WORK_QUEUE.md` from the top and check the repository's open draft pull requests. Note which tasks are `open`, which are `claimed`, who `claimed-by` names, and any task ID already named by a draft pull request. An open draft reservation wins over a stale `open` line on `main`.
 4. Skim `DECISIONS.md` for entries dated after your last session. Those are the rules for the next task.
 
 ## Write a task and hand it to an agent
@@ -41,7 +41,7 @@ Add the task to `WORK_QUEUE.md` before anyone starts coding. Use the next free I
 
 Write the context in plain sentences. Name the files in scope. Name acceptance criteria a reviewer can check without being a specialist. `WORK_QUEUE.md` belongs on every task, because claiming the task edits that file. Two active tasks may both list `WORK_QUEUE.md`. They may not both list any other path.
 
-Leave `Status: open` and `Claimed-by: (none)` when any agent may take it. When you hand the task to one agent, set `Claimed-by` to that agent so the others skip it.
+Leave `Status: open` and `Claimed-by: (none)` when any agent may take it. Before an agent changes feature code, it commits the claim, pushes the branch, and opens a draft pull request that names the task ID. That draft is the shared reservation: other agents skip it even if the queue edit has not reached `main` yet.
 
 The exact claim steps for the agent are in `AGENTS.md`.
 
@@ -50,6 +50,7 @@ The exact claim steps for the agent are in `AGENTS.md`.
 Open the pull request. You are checking that the agent did the task you wrote.
 
 - The title or body names the task ID, such as the `SC-` number in the queue.
+- No other open pull request names the same task ID. CI checks this automatically.
 - CI is green. The scope check is part of that: the pull request must name a real task, and every changed file must sit in that task's files in scope.
 - The pull request checklist is filled in.
 - The files list matches "Files in scope". A surprise file means the agent left the assignment. Send it back, or update the queue first if you now want that file included.
