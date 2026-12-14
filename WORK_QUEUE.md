@@ -518,3 +518,16 @@ If the line already says `in-progress` or `done`, leave it alone and pick anothe
   - The algebra sample flags `2x = -2`. The statics and Ohm samples flag their broken steps.
   - A checked step can be saved and listed again.
   - `npm test` passes.
+
+### SC-036 — Publish the site to GitHub Pages
+
+- Module: docs
+- Owner: bob
+- Status: done
+- Description: Build with Vite and deploy to GitHub Pages on every push to main.
+- Files in scope: `.github/workflows/pages.yml`, `vite.config.ts`, `WORK_QUEUE.md`
+- Context: The site is served at `/study-copilot/`. Pages is already set to deploy from a workflow. This task does not edit the ink page or the CI workflow that runs tests.
+- Acceptance criteria:
+  - `vite.config.ts` sets the base to `/study-copilot/`.
+  - A push to `main` builds the site and deploys that build.
+  - `npm test` passes.
