@@ -14,6 +14,7 @@ describe('pointer policy', () => {
     expect(drawsInk({ pointerType: 'touch', fingerDraw: false, width: 8 })).toBe(false)
     expect(drawsInk({ pointerType: 'touch', fingerDraw: true, width: 8 })).toBe(false)
     expect(drawsInk({ pointerType: 'touch', fingerDraw: true, width: 48 })).toBe(false)
+    expect(drawsInk({ pointerType: 'unknown', fingerDraw: false, width: 0 })).toBe(false)
   })
 
   it('treats a short two-finger tap as undo and three fingers as redo', () => {
