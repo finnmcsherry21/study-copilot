@@ -21,11 +21,8 @@ describe('work queue scope', () => {
       for (const pattern of task.files) {
         expect(isSupportedPattern(pattern)).toBe(true)
       }
-      if (task.status === 'queued' || task.status === 'in-progress') {
-        expect(['bob', 'codex', 'unassigned']).toContain(task.owner)
-      } else {
-        expect(task.owner.length).toBeGreaterThan(0)
-      }
+      expect(task.owner.length).toBeGreaterThan(0)
+      if (task.status === 'in-progress') expect(task.owner).not.toBe('unassigned')
     }
     expect(findScopeOverlaps(tasks)).toEqual([])
     const byId = new Map(tasks.map((task) => [task.id, task]))
@@ -65,14 +62,49 @@ describe('work queue scope', () => {
     expect(result).toEqual({ ok: true, errors: [] })
   })
 
-  it('lets any task pull request append a design question', () => {
+  it('lets any task pull request append a message or a design question', () => {
     const result = checkScope({
       title: 'SC-002: paint marks',
       body: '',
-      files: ['DESIGN_QUESTIONS.md'],
+      files: ['DESIGN_QUESTIONS.md', 'MESSAGES.md'],
       queue,
     })
     expect(result).toEqual({ ok: true, errors: [] })
+  })
+
+  it('accepts files from every task id named on the pull request', () => {
+    const result = checkScope({
+      title: 'SC-002 and SC-003',
+      body: '',
+      files: ['src/annotations/layer.ts', 'src/voice/agent.ts'],
+      queue,
+    })
+    expect(result).toEqual({ ok: true, errors: [] })
+  })
+
+  it('allows a rollback branch that only reverts', () => {
+    const result = checkScope({
+      title: 'Revert the last merge',
+      body: '',
+      files: ['src/main.ts'],
+      queue,
+      headRef: 'rollback/1734220000',
+      commitSubjects: ['Revert "SC-039 blank canvas"'],
+    })
+    expect(result).toEqual({ ok: true, errors: [] })
+  })
+
+  it('rejects a Rollback title that is not only revert commits', () => {
+    const result = checkScope({
+      title: 'Rollback the page',
+      body: '',
+      files: ['src/main.ts'],
+      queue,
+      headRef: 'bob/not-a-revert',
+      commitSubjects: ['Add a feature'],
+    })
+    expect(result.ok).toBe(false)
+    expect(result.errors[0]).toContain('revert')
   })
 
   it('treats the queue and design questions as shared files', () => {

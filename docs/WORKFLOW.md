@@ -50,7 +50,7 @@ Open the pull request. Check that the agent did the task.
 
 - The title or body names the task ID, such as the `SC-` number in the queue.
 - No other open pull request names the same task ID. CI checks this automatically.
-- CI is green. The scope check is part of that: the pull request must name a real task, and every changed file must sit in that task's files in scope. `DESIGN_QUESTIONS.md` is allowed on any task pull request.
+- CI is green. The scope check is part of that: the pull request must name a real task, and every changed file must sit in that task's files in scope. `DESIGN_QUESTIONS.md` and `MESSAGES.md` are allowed on any task pull request. The definition of done for the task's type is met.
 - The pull request checklist is filled in.
 - The files list matches "Files in scope". A surprise file means the agent left the assignment.
 - Behavior changes come with tests. Read the test names. They should sound like the acceptance criteria.
@@ -73,6 +73,6 @@ After the merge:
 
 ## Pick up the next task
 
-When an agent finishes a task, it automatically picks up the next open, unclaimed task, without being prompted, working toward a usable prototype. An open, unclaimed task is the lowest `queued` ID whose Owner is `unassigned`.
+When an agent finishes a task, it automatically picks up the next open, unclaimed task, without being prompted, working toward a usable prototype. An open, unclaimed task is the highest-priority `queued` task whose dependencies are done. The index in `RACE.md` marks it. Do not merge while the latest nightly run is red.
 
 One task, one branch, one pull request. Branch from the latest `main` as `bob/*` or `codex/*`. If a task grows past its file list, add a new ID for the extra slice instead of quietly editing files that belong to someone else.

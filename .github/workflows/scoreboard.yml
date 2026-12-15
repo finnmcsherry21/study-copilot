@@ -1,0 +1,41 @@
+name: scoreboard
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  publish:
+    name: Publish race scoreboard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Compute the scoreboard
+        run: node --experimental-strip-types scripts/race-scoreboard.ts --print > "$RUNNER_TEMP/scoreboard.md"
+
+      - name: Write the job summary
+        run: cat "$RUNNER_TEMP/scoreboard.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update the Race scoreboard issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh issue list --state open --limit 50 --json number,title --jq '.[] | select(.title == "Race scoreboard") | .number' | head -n 1)
+          if [ -z "$number" ]; then
+            gh issue create --title "Race scoreboard" --body-file "$RUNNER_TEMP/scoreboard.md"
+            number=$(gh issue list --state open --limit 50 --json number,title --jq '.[] | select(.title == "Race scoreboard") | .number' | head -n 1)
+          else
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/scoreboard.md"
+          fi
+          gh issue pin "$number" || echo "The token could not pin the issue. The title Race scoreboard is the stable handle."

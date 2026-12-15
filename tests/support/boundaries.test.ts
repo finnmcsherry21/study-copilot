@@ -3,7 +3,18 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const root = join(import.meta.dirname, '..', '..')
-const modules = ['shell', 'annotations', 'voice', 'settings', 'api', 'checker']
+const modules = [
+  'shell',
+  'annotations',
+  'voice',
+  'settings',
+  'api',
+  'checker',
+  'storage',
+  'render',
+  'plot',
+  'math-engine',
+]
 
 function listTypeScriptFiles(directory: string): string[] {
   return readdirSync(directory)
@@ -22,8 +33,20 @@ function specifiers(source: string): string[] {
     }
     const sideEffect = trimmed.match(/^import\s+['"]([^'"]+)['"]/)
     if (sideEffect?.[1]) found.push(sideEffect[1])
+    for (const dynamic of trimmed.matchAll(/import\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+      if (dynamic[1]) found.push(dynamic[1])
+    }
   }
   return found
+}
+
+function allowedPackage(moduleName: string, specifier: string): boolean {
+  if (moduleName === 'checker' && specifier === 'mathjs') return true
+  if (moduleName === 'shell' && specifier === 'perfect-freehand') return true
+  if (moduleName === 'render' && (specifier === 'katex' || specifier.startsWith('katex/'))) return true
+  if (moduleName === 'plot' && specifier === 'function-plot') return true
+  if (moduleName === 'math-engine' && specifier === 'nerdamer') return true
+  return false
 }
 
 function isInsideModule(specifier: string): boolean {
@@ -36,8 +59,7 @@ describe('module boundaries', () => {
     for (const name of modules) {
       for (const file of listTypeScriptFiles(join(root, 'src', name))) {
         for (const specifier of specifiers(readFileSync(file, 'utf8'))) {
-          const allowedPackage = name === 'checker' && specifier === 'mathjs'
-          if (isInsideModule(specifier) || allowedPackage) continue
+          if (isInsideModule(specifier) || allowedPackage(name, specifier)) continue
           problems.push(`${file} imports ${specifier}`)
         }
       }

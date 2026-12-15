@@ -1,42 +1,65 @@
-import { createAnnotationLayer } from './annotations'
-import { checkAlgebraStep, checkUnits } from './checker'
-import { defaultSettings } from './settings'
-import { createShell, mountNotebookCanvas } from './shell'
+import { browserStore } from './storage'
+import { createShell, loadInk, mountStudyPage, saveInk } from './shell'
 
-const shell = createShell()
-const marks = createAnnotationLayer()
-const settings = defaultSettings()
 const root = document.querySelector('#app')
 
-if (root) {
-  const title = document.createElement('h1')
-  title.textContent = 'Study Copilot'
+if (root instanceof HTMLElement) {
+  const shell = createShell()
+  const page = mountStudyPage(root, shell, {
+    onTutorOpen(panel) {
+      window.requestAnimationFrame(() => {
+        void decorateTutor(panel)
+      })
+    },
+  })
 
-  const summary = document.createElement('p')
-  summary.textContent =
-    'Write directly on the notebook page. Your ink stays on this page while the other Study Copilot features are built around it.'
-
-  const notebook = document.createElement('section')
-  notebook.className = 'notebook'
-  notebook.setAttribute('aria-label', 'Notebook page')
-
-  const status = document.createElement('p')
-  const algebra = settings.checks.algebra ? 'on' : 'off'
-  const units = settings.checks.units ? 'on' : 'off'
-  const showStatus = () => {
-    status.textContent = `Page ${shell.page.id}: ${shell.page.strokes.length} strokes, ${marks.list().length} marks. Algebra check ${algebra}, units check ${units}, feedback ${settings.feedbackMode}.`
+  const store = safeStore()
+  let persist = false
+  shell.onPageChanged(() => {
+    if (!persist || !store) return
+    try {
+      saveInk(store, shell.page.strokes)
+    } catch {
+      // A full or blocked store should not stop drawing.
+    }
+  })
+  if (store) {
+    for (const stroke of loadInk(store)) {
+      shell.addStroke(stroke.points, { color: stroke.color, size: stroke.size }, { history: false })
+    }
   }
-  showStatus()
-  shell.onStrokeFinished(showStatus)
+  persist = true
 
-  const brokenStep = checkAlgebraStep('2x - 6 = 4', '2x = -2')
-  const unitsMismatch = checkUnits('10 N + 2 m')
-  const samples = document.createElement('p')
-  const stepLabel = brokenStep.ok ? 'accepted' : 'flagged'
-  const unitsLabel = unitsMismatch.ok ? 'accepted' : 'flagged'
-  samples.textContent = `Sample check: 2x - 6 = 4 followed by 2x = -2 is ${stepLabel}. 10 N + 2 m is ${unitsLabel}.`
+  window.addEventListener(
+    'pagehide',
+    () => {
+      page.destroy()
+    },
+    { once: true },
+  )
+}
 
-  root.replaceChildren(title, summary, notebook, status, samples)
-  const unmountNotebook = mountNotebookCanvas(notebook, shell)
-  window.addEventListener('pagehide', unmountNotebook, { once: true })
+function safeStore(): ReturnType<typeof browserStore> | undefined {
+  try {
+    return browserStore(localStorage)
+  } catch {
+    return undefined
+  }
+}
+
+async function decorateTutor(panel: HTMLElement): Promise<void> {
+  const mathHost = panel.querySelector('.tutor-math')
+  if (mathHost && mathHost.childElementCount === 0) {
+    const { renderMathHtml } = await import('./render')
+    mathHost.innerHTML = renderMathHtml(String.raw`\int_0^1 x^{2}\,dx`)
+  }
+  const plotHost = panel.querySelector('.tutor-plot')
+  if (plotHost instanceof HTMLElement && plotHost.childElementCount === 0) {
+    try {
+      const { mountPlot, samplePlot } = await import('./plot')
+      await mountPlot(plotHost, samplePlot('x^2'))
+    } catch {
+      // The sample plot is optional. The blank page still works without it.
+    }
+  }
 }

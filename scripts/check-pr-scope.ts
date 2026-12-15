@@ -15,11 +15,20 @@ const files = execFileSync('git', ['diff', '--name-only', `${sha}...HEAD`], {
   .map((line) => line.trim())
   .filter((line) => line.length > 0)
 
+const subjects = execFileSync('git', ['log', '--format=%s', `${sha}..HEAD`], {
+  encoding: 'utf8',
+})
+  .split('\n')
+  .map((line) => line.trim())
+  .filter((line) => line.length > 0)
+
 const result = checkScope({
   title: process.env.PR_TITLE ?? '',
   body: process.env.PR_BODY ?? '',
   files,
   queue: readFileSync('WORK_QUEUE.md', 'utf8'),
+  headRef: process.env.PR_HEAD_REF ?? '',
+  commitSubjects: subjects,
 })
 
 if (!result.ok) {

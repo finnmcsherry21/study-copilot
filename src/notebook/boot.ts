@@ -127,7 +127,3 @@ export function mountNotebook(parent: ParentNode): void {
   const algebra = demoProblems().find((problem) => problem.id === 'algebra')
   if (algebra) showProblem(algebra)
 }
-
-if (typeof document !== 'undefined') {
-  mountNotebook(document.body)
-}

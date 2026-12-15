@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest'
+import { createShell, mountStudyPage } from '../../src/shell'
+
+interface El {
+  tagName: string
+  className: string
+  type: string
+  textContent: string
+  innerHTML: string
+  dataset: Record<string, string>
+  style: Record<string, string>
+  parentElement: El | null
+  children: El[]
+  attrs: Record<string, string>
+  listeners: Map<string, Array<() => void>>
+  setAttribute(name: string, value: string): void
+  getAttribute(name: string): string | null
+  hasAttribute(name: string): boolean
+  removeAttribute(name: string): void
+  addEventListener(type: string, handler: () => void): void
+  removeEventListener(): void
+  append(...nodes: El[]): void
+  replaceChildren(...nodes: El[]): void
+  querySelector(selector: string): El | null
+  querySelectorAll(selector: string): El[]
+  getBoundingClientRect(): { width: number; height: number; left: number; top: number; right: number; bottom: number }
+  getContext(kind: string): FakeContext | null
+  setPointerCapture(): void
+  click(): void
+}
+
+interface FakeContext {
+  fillStyle: string
+  setTransform(): void
+  clearRect(): void
+  fill(): void
+}
+
+function matches(element: El, selector: string): boolean {
+  if (selector.startsWith('.')) return element.className.split(/\s+/).includes(selector.slice(1))
+  if (selector.startsWith('[')) {
+    const parsed = selector.match(/^\[([^=\]]+)="([^"]*)"\]$/)
+    if (!parsed) return false
+    return element.getAttribute(parsed[1] ?? '') === parsed[2]
+  }
+  return element.tagName.toLowerCase() === selector.toLowerCase()
+}
+
+function hasAncestor(element: El, selector: string): boolean {
+  let parent = element.parentElement
+  while (parent) {
+    if (matches(parent, selector)) return true
+    parent = parent.parentElement
+  }
+  return false
+}
+
+function queryAll(root: El, selector: string): El[] {
+  const groups = selector.split(',').map((part) => part.trim().split(/\s+/))
+  const found: El[] = []
+  const visit = (element: El) => {
+    for (const group of groups) {
+      const last = group.at(-1) ?? ''
+      const head = group.length === 2 ? group[0] : undefined
+      if (matches(element, last) && (head === undefined || hasAncestor(element, head))) found.push(element)
+    }
+    for (const child of element.children) visit(child)
+  }
+  for (const child of root.children) visit(child)
+  return found
+}
+
+function createElement(tag: string): El {
+  const element: El = {
+    tagName: tag.toUpperCase(),
+    className: '',
+    type: '',
+    textContent: '',
+    innerHTML: '',
+    dataset: {},
+    style: {},
+    parentElement: null,
+    children: [],
+    attrs: {},
+    listeners: new Map(),
+    setAttribute(name, value) {
+      this.attrs[name] = value
+    },
+    getAttribute(name) {
+      return this.attrs[name] ?? null
+    },
+    hasAttribute(name) {
+      return Object.prototype.hasOwnProperty.call(this.attrs, name)
+    },
+    removeAttribute(name) {
+      delete this.attrs[name]
+    },
+    addEventListener(type, handler) {
+      const list = this.listeners.get(type) ?? []
+      list.push(handler)
+      this.listeners.set(type, list)
+    },
+    removeEventListener() {},
+    append(...nodes) {
+      for (const node of nodes) {
+        node.parentElement = this
+        this.children.push(node)
+      }
+    },
+    replaceChildren(...nodes) {
+      this.children = []
+      this.append(...nodes)
+    },
+    querySelector(selector) {
+      return queryAll(this, selector)[0] ?? null
+    },
+    querySelectorAll(selector) {
+      return queryAll(this, selector)
+    },
+    getBoundingClientRect() {
+      return { width: 800, height: 600, left: 0, top: 0, right: 800, bottom: 600 }
+    },
+    getContext(kind) {
+      if (this.tagName !== 'CANVAS' || kind !== '2d') return null
+      return { fillStyle: '', setTransform() {}, clearRect() {}, fill() {} }
+    },
+    setPointerCapture() {},
+    click() {
+      for (const handler of this.listeners.get('click') ?? []) handler()
+    },
+  }
+  return element
+}
+
+describe('study page', () => {
+  it('mounts a blank canvas and the six tools, with no text inputs', () => {
+    const previousDocument = globalThis.document
+    const previousWindow = globalThis.window
+    const previousObserver = globalThis.ResizeObserver
+    globalThis.document = { createElement } as unknown as Document
+    globalThis.window = { devicePixelRatio: 2 } as unknown as Window & typeof globalThis
+    globalThis.ResizeObserver = class {
+      constructor(private readonly notify: () => void) {}
+      observe() {
+        this.notify()
+      }
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+
+    try {
+      const root = createElement('main')
+      mountStudyPage(root as unknown as HTMLElement, createShell())
+      const labels = root
+        .querySelectorAll('[role="toolbar"] button')
+        .map((button) => button.getAttribute('aria-label'))
+      expect(labels).toEqual(['Pen', 'Eraser', 'Color', 'Thickness', 'Undo', 'Co-pilot', 'More'])
+      expect(root.querySelector('canvas')?.className).toBe('notebook-ink-canvas')
+      expect(root.querySelectorAll('input, textarea')).toEqual([])
+      expect(root.querySelector('.tutor-panel')?.hasAttribute('hidden')).toBe(true)
+
+      root.querySelector('[aria-label="Pen"]')?.click()
+      expect(root.querySelector('.tool-popover')?.hasAttribute('hidden')).toBe(false)
+      expect(root.querySelectorAll('input, textarea')).toEqual([])
+
+      root.querySelector('[aria-label="Co-pilot"]')?.click()
+      const panel = root.querySelector('.tutor-panel')
+      expect(panel?.hasAttribute('hidden')).toBe(false)
+      expect(panel?.getAttribute('aria-label')).toBe('Co-pilot')
+      expect(root.querySelectorAll('input, textarea, select')).toEqual([])
+    } finally {
+      globalThis.document = previousDocument
+      globalThis.window = previousWindow
+      globalThis.ResizeObserver = previousObserver
+    }
+  })
+})

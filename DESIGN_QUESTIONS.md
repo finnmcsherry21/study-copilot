@@ -31,4 +31,5 @@ Any task pull request may append here. The scope check allows this file the same
 - Asked-by: bob
 - Date: 2026-12-14
 - Status: open
-- Question: If no free handwriting recognizer is good enough in iPad Safari, should typed entry stay the way in until a free option works, or is a paid engine acceptable later?
+- Question: If no free handwriting recognizer is good enough in iPad Safari, is a paid engine acceptable?
+- Note: A read-only audit found no free browser handwriting-math recognizer worth shipping. Seshat is GPL-3.0 and stale since 2015. The TrOCR math model is about 2.4 GB. The recognizer task should try, in order, a small open model exported to ONNX or transformers.js, symbol-level recognition plus a grammar (Detexify-style), and a self-hosted open model. If none of those work, the paid options are a server-side model, MyScript iink, or Mathpix. That choice is Finn's. Typed entry is no longer the stand-in. The page is a blank canvas either way.

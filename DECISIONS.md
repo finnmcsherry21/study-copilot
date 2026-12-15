@@ -84,10 +84,18 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Rationale: The base canvas is a shell responsibility: it is where strokes start, and it must remain responsive on iPad Safari. A small, explicit mounting interface keeps DOM and pointer-event handling out of the composition root while preserving the existing module boundaries. It also lets a later integration task add overlays without giving the shell ownership of annotations, voice, checker, or model behavior.
 - Alternatives considered: Putting pointer and drawing logic in `src/main.ts` would make the composition root a feature module. Giving the annotation layer the ink canvas would blur ownership and invite cross-module imports. A monolithic canvas manager would make independently developed layers harder to test and evolve.
 
-## ADR-011 — On-device math recognition behind a local adapter
+## ADR-011 — Nerdamer for symbolic math, math.js for numbers and units
 
-- Date: 2026-12-14
+- Date: 2026-12-15
 - Status: accepted
-- Decision: The browser prototype uses the Apache-licensed `ink-on` CoMER adapter with ONNX Runtime Web for first-pass handwriting-to-LaTeX recognition. Models are fetched from the same site, cached by the adapter, and run on the device. The shell supplies raw strokes through a small recognition boundary; it does not import the model or perform inference itself.
-- Rationale: The app needs a real iPad-browser prototype without exposing a paid OCR key or sending student handwriting to a server. The reference implementation supplies a browser-focused, WebAssembly fallback and compact model assets. Keeping it behind a local adapter lets a later production evaluation replace the model or move inference behind a service without changing the page or checker.
-- Alternatives considered: Apple PencilKit recognition is attractive and private but is not available to this web prototype. Mathpix is capable but cloud-priced and needs a token-issuing backend. A hand-written template recognizer would only demonstrate a tiny alphabet and would not meet the product goal.
+- Decision: `src/math-engine` uses Nerdamer for symbolic derivative, integral, simplify, expand, and solve. `src/checker` keeps math.js for numeric algebra, unit checks, and matrices. Nerdamer's linear algebra is too thin for matrix steps, so those stay on math.js. The page does not import Nerdamer, so it is not in the first paint.
+- Rationale: Calculus checks need a symbolic engine, and the algebra checker already works on math.js. Splitting them lets one land without rewriting the other, and both are free to run on the device.
+- Alternatives considered: Replacing math.js with Nerdamer would risk the unit checks that already pass. Calling a hosted computer-algebra service would break the offline checker. Writing a calculus engine from scratch is a larger surface than this app needs.
+
+## ADR-012 — Ink points store pressure and render with perfect-freehand
+
+- Date: 2026-12-15
+- Status: accepted
+- Decision: A `Point` stores `pressure`. A missing, zero, or unsupported reading is saved as 0.5. The canvas fills a perfect-freehand outline instead of a hairline. `AppShell` can undo, redo, clear, and remove strokes. Finished ink also round-trips through the key `study-copilot.ink`. Resize and orientation redraw the stored strokes and do not drop them.
+- Rationale: The blank page has to feel like a notebook, and the later recognizer needs pressure and timing. perfect-freehand is small and MIT-licensed. Keeping the stroke list in the shell means the checker and the recognizer can read it without owning the canvas.
+- Alternatives considered: Leaving strokes as uniform polylines would ignore the pencil. A second canvas library such as tldraw was set aside because of its license. Saving ink only inside the problem store would couple the page to a module that does not know about strokes.
