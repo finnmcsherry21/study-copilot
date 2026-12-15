@@ -534,3 +534,16 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - `vite.config.ts` sets the base to `/study-copilot/`.
   - A push to `main` builds the site and deploys that build.
   - `npm test` passes.
+
+### SC-038 — Full-screen pen-only notebook
+
+- Module: shell
+- Owner: codex
+- Status: in-progress
+- Description: Make the live prototype a full-screen iPad notebook that accepts pen input and ignores finger and mouse input.
+- Files in scope: `src/main.ts`, `src/shell/mount-notebook-canvas.ts`, `src/shell/README.md`, `index.html`, `tests/shell/**`, `WORK_QUEUE.md`
+- Acceptance criteria:
+  - The page contains only the notebook writing surface.
+  - The writing surface fills the visible screen on iPad Safari.
+  - Only Pointer Events with `pointerType` of `pen` create strokes; touch and mouse input do nothing.
+  - The canvas stays sharp on high-density displays and `npm test` passes.
