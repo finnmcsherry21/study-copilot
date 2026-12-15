@@ -25,7 +25,7 @@ Unassigned. Product owner: Finn McSherry (@finnmcsherry21). Claim a shell task i
 
 ## Status
 
-The base ink canvas captures Pointer Events. A pen or mouse draws. Touch scrolls unless "Draw with finger" is on, and a wide touch is ignored as a palm. Finished strokes are filled outlines from perfect-freehand, redrawn after a resize at the device pixel ratio, and stored with pressure. Browser-only pixel drawing stays in `mount-notebook-canvas.ts`; the shell bookkeeping is covered by Node tests.
+The base ink canvas captures Pointer Events from an Apple Pencil/stylus only. Touch, palms, and mouse input never create or cancel ink. Finished strokes are filled outlines from perfect-freehand, redrawn after a resize at the device pixel ratio, and stored with pressure. Browser-only pixel drawing stays in `mount-notebook-canvas.ts`; the shell bookkeeping is covered by Node tests.
 
 ## Must not touch
 

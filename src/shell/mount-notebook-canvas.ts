@@ -1,5 +1,5 @@
 import { getStroke } from 'perfect-freehand'
-import { drawsInk, pressureOf, tapGesture } from './pointer-policy'
+import { drawsInk, pressureOf } from './pointer-policy'
 import type { AppShell, Point, Stroke } from './types'
 
 export interface CanvasControls {
@@ -9,7 +9,6 @@ export interface CanvasControls {
   getTool(): 'pen' | 'eraser'
   setInk(ink: { color?: string; size?: number }): void
   getInk(): { color: string; size: number }
-  setFingerDraw(on: boolean): void
 }
 
 type LiveStroke = {
@@ -20,15 +19,17 @@ type LiveStroke = {
 }
 
 /**
- * Full-page ink surface. Stored strokes survive resize. Pen and mouse draw;
- * touch scrolls unless finger drawing is on. A two-finger tap undoes and a
- * three-finger tap redoes.
+ * Full-page ink surface. Stored strokes survive resize. It accepts Pencil
+ * input only, so a hand resting on the screen can never cancel a live stroke.
  */
 export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): CanvasControls {
   const canvas = document.createElement('canvas')
   canvas.className = 'notebook-ink-canvas'
   canvas.setAttribute('aria-label', 'Handwritten notes')
   canvas.setAttribute('role', 'img')
+  // Safari otherwise turns a palm contact into a scroll/gesture and may
+  // cancel the Pencil pointer before its stroke is stored.
+  canvas.style.touchAction = 'none'
   container.replaceChildren(canvas)
 
   const context = canvas.getContext('2d')
@@ -37,12 +38,7 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   let tool: 'pen' | 'eraser' = 'pen'
   let color = '#1c1915'
   let size = 8
-  let fingerDraw = false
-  const touchIds = new Set<number>()
   let active: LiveStroke | undefined
-  let gestureFingers = 0
-  let gestureMoved = 0
-  let gestureStarted = 0
 
   const pointFor = (event: PointerEvent, started: number): Point => {
     const bounds = canvas.getBoundingClientRect()
@@ -52,10 +48,6 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
       t: Math.max(0, performance.now() - started),
       pressure: pressureOf(event.pressure),
     }
-  }
-
-  const syncTouchAction = () => {
-    canvas.style.touchAction = fingerDraw ? 'none' : 'pan-y'
   }
 
   const contentHeight = (viewHeight: number) => {
@@ -143,84 +135,52 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.pointerType === 'touch') touchIds.add(event.pointerId)
-    if (event.pointerType === 'touch' && touchIds.size >= 2) {
-      if (active?.drawing) {
-        active.drawing = false
-        active.points = []
-      }
-      gestureFingers = touchIds.size
-      if (gestureStarted === 0) gestureStarted = performance.now()
-      redraw()
-      return
-    }
     if (active) return
     const shouldDraw = drawsInk({
       pointerType: event.pointerType,
-      fingerDraw,
+      fingerDraw: false,
       width: event.width || 0,
     })
     if (!shouldDraw) return
     const started = performance.now()
     active = { pointerId: event.pointerId, started, points: [pointFor(event, started)], drawing: true }
-    gestureFingers = 0
-    gestureMoved = 0
-    gestureStarted = started
     canvas.setPointerCapture(event.pointerId)
     event.preventDefault()
     redraw()
   }
 
   const onPointerMove = (event: PointerEvent) => {
-    if (touchIds.size >= 2) {
-      gestureMoved += Math.abs(event.movementX) + Math.abs(event.movementY)
-      return
-    }
     if (!active || event.pointerId !== active.pointerId || !active.drawing) return
-    active.points.push(pointFor(event, active.started))
+    const samples = event.getCoalescedEvents?.() ?? [event]
+    for (const sample of samples) active.points.push(pointFor(sample, active.started))
     redraw()
   }
 
-  const finishGesture = () => {
-    if (gestureFingers < 2) return
-    const kind = tapGesture(gestureFingers, gestureMoved, performance.now() - gestureStarted)
-    gestureFingers = 0
-    gestureMoved = 0
-    gestureStarted = 0
-    if (kind === 'undo') shell.undo()
-    if (kind === 'redo') shell.redo()
+  const finishActiveStroke = (event: PointerEvent) => {
+    if (active?.pointerId !== event.pointerId) return
+    if (active.drawing) commit(active.points)
+    active = undefined
     redraw()
   }
 
   const onPointerUp = (event: PointerEvent) => {
-    touchIds.delete(event.pointerId)
-    const wasActive = active?.pointerId === event.pointerId
-    if (wasActive && active?.drawing && touchIds.size === 0 && gestureFingers < 2) {
-      commit(active.points)
-    }
-    if (wasActive) active = undefined
-    if (touchIds.size === 0) finishGesture()
-    redraw()
+    finishActiveStroke(event)
   }
 
   const onPointerCancel = (event: PointerEvent) => {
-    touchIds.delete(event.pointerId)
-    if (active?.pointerId === event.pointerId) active = undefined
-    if (touchIds.size === 0) {
-      gestureFingers = 0
-      gestureMoved = 0
-    }
-    redraw()
+    // Preserve a stroke even if Safari cancels its final pointer event. This
+    // is common when a palm brushes the display as a Pencil lifts.
+    finishActiveStroke(event)
   }
 
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointermove', onPointerMove)
   canvas.addEventListener('pointerup', onPointerUp)
   canvas.addEventListener('pointercancel', onPointerCancel)
+  canvas.addEventListener('lostpointercapture', onPointerCancel)
   const stopPage = shell.onPageChanged(redraw)
   const resizeObserver = new ResizeObserver(redraw)
   resizeObserver.observe(container)
-  syncTouchAction()
   redraw()
 
   return {
@@ -231,6 +191,7 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
       canvas.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerup', onPointerUp)
       canvas.removeEventListener('pointercancel', onPointerCancel)
+      canvas.removeEventListener('lostpointercapture', onPointerCancel)
     },
     redraw,
     setTool(next) {
@@ -245,10 +206,6 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     },
     getInk() {
       return { color, size }
-    },
-    setFingerDraw(on) {
-      fingerDraw = on
-      syncTouchAction()
     },
   }
 }
