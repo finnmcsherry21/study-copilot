@@ -5,6 +5,7 @@ on:
     branches: [main]
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -40,6 +41,23 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+      # The upload succeeds before the Actions artifact API is sometimes
+      # consistent enough for deploy-pages to find it. Wait for the exact
+      # artifact instead of failing a valid build and asking someone to retry.
+      - name: Wait for the Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..12}; do
+            count="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=github-pages" --jq '.total_count')"
+            if [ "$count" -gt 0 ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "The github-pages artifact did not become visible in time."
+          exit 1
 
       - name: Deploy
         id: deployment
