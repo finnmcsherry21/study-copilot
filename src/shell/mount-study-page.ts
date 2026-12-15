@@ -127,23 +127,13 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
   more.setAttribute('aria-label', 'More')
   hide(more)
 
-  const finger = toolButton('Draw with finger', 'Draw with finger')
-  finger.className = 'menu-item'
-  finger.setAttribute('aria-pressed', 'false')
-  finger.addEventListener('click', () => {
-    const next = finger.getAttribute('aria-pressed') !== 'true'
-    finger.setAttribute('aria-pressed', next ? 'true' : 'false')
-    canvas.setFingerDraw(next)
-    hide(more)
-  })
-
   const clear = toolButton('Clear page', 'Clear page')
   clear.className = 'menu-item'
   clear.addEventListener('click', () => {
     shell.clear()
     hide(more)
   })
-  more.append(finger, clear)
+  more.append(clear)
 
   const panel = document.createElement('aside')
   panel.className = 'tutor-panel'

@@ -8,12 +8,13 @@ describe('pointer policy', () => {
     expect(pressureOf(0.35)).toBe(0.35)
   })
 
-  it('lets a pen draw and keeps a palm off the page', () => {
+  it('only lets a Pencil draw, keeping touch, palms, and mouse off the page', () => {
     expect(drawsInk({ pointerType: 'pen', fingerDraw: false, width: 1 })).toBe(true)
-    expect(drawsInk({ pointerType: 'mouse', fingerDraw: false, width: 1 })).toBe(true)
+    expect(drawsInk({ pointerType: 'mouse', fingerDraw: false, width: 1 })).toBe(false)
     expect(drawsInk({ pointerType: 'touch', fingerDraw: false, width: 8 })).toBe(false)
-    expect(drawsInk({ pointerType: 'touch', fingerDraw: true, width: 8 })).toBe(true)
+    expect(drawsInk({ pointerType: 'touch', fingerDraw: true, width: 8 })).toBe(false)
     expect(drawsInk({ pointerType: 'touch', fingerDraw: true, width: 48 })).toBe(false)
+    expect(drawsInk({ pointerType: 'unknown', fingerDraw: false, width: 0 })).toBe(false)
   })
 
   it('treats a short two-finger tap as undo and three fingers as redo', () => {

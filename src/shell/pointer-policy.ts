@@ -5,14 +5,15 @@ export function pressureOf(value: number | undefined): number {
 }
 
 /**
- * Apple Pencil and a mouse draw. A finger draws only when that fallback is on.
- * A wide touch is a palm and never draws.
+ * This notebook is deliberately Pencil-only.  Touch contacts (including a
+ * resting palm) and mouse input must never become ink or interfere with an
+ * active Pencil stroke.
+ *
+ * `fingerDraw` and `width` remain in the input shape for callers compiled
+ * against the original prototype API, but are intentionally ignored.
  */
 export function drawsInk(input: { pointerType: string; fingerDraw: boolean; width: number }): boolean {
-  if (input.pointerType === 'pen' || input.pointerType === 'mouse') return true
-  if (input.pointerType !== 'touch') return false
-  if (input.width > 40) return false
-  return input.fingerDraw
+  return input.pointerType === 'pen'
 }
 
 /** Two-finger tap undoes. Three-finger tap redoes. A drag is a scroll, not a tap. */
