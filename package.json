@@ -14,10 +14,16 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "scoreboard": "node --experimental-strip-types scripts/race-scoreboard.ts",
+    "scoreboard:check": "node --experimental-strip-types scripts/race-scoreboard.ts --check",
+    "check": "npm run lint && npm run typecheck && npm test && npm run scoreboard:check && npm run build"
   },
   "dependencies": {
-    "mathjs": "^15.3.0"
+    "function-plot": "^1.26.1",
+    "katex": "^0.19.1",
+    "mathjs": "^15.3.0",
+    "nerdamer": "^2.1.0",
+    "perfect-freehand": "^1.2.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

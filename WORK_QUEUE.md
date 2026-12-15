@@ -1,23 +1,35 @@
 # Work queue
 
-This file is the only board for who is doing what. `DECISIONS.md` is the source of truth for what is already settled. Claim a task before you edit code. The claim steps are in `AGENTS.md`. The session loop is in `docs/WORKFLOW.md`.
+This file is the only board for who is doing what. `DECISIONS.md` is the source of truth for what is already settled. Claim a task before you edit code. The claim steps are in `AGENTS.md`. The session loop is in `docs/WORKFLOW.md`. The race is in `RACE.md`. The product target is in `REALITY.md`. Messages are in `MESSAGES.md`.
 
-Two agents must not claim the same ID. Two `queued` or `in-progress` tasks must not list the same path, except `WORK_QUEUE.md` and `DESIGN_QUESTIONS.md`. Each agent edits only their own task block in this file.
+Two agents must not claim the same ID. Two `queued` or `in-progress` tasks must not list the same path, except `WORK_QUEUE.md`, `DESIGN_QUESTIONS.md`, and `MESSAGES.md`. Each agent edits only their own task block in this file, and only their own lines in `MESSAGES.md`.
 
-`Owner` is `bob`, `codex`, or `unassigned`. `Status` is `queued`, `in-progress`, or `done`. An open, unclaimed task is the lowest `queued` ID whose Owner is `unassigned`.
+`Owner` is an agent name (`bob`, `codex`, or any future agent) or `unassigned`. `Status` is `queued`, `in-progress`, or `done`. `Priority` is `P0` (critical path), `P1` (high), `P2` (medium), or `P3` (low). `Type` is `ui`, `math`, `persistence`, `docs`, `infra`, or `voice`. `Points` is the base difficulty: 1, 3, or 5. Awarded points are base times the priority weight (P0 ×3, P1 ×2, P2 ×1, P3 ×0.5). An optional `Depends` line lists task IDs that must be `done` first. An optional `Superseded` line names the later task that replaced the work; `Status` stays `done`. An open, unclaimed task is the highest-priority `queued` task whose Owner is `unassigned` and whose dependencies are done. Ties go to the higher weighted points, then the lower ID.
 
 Personal-note retrieval is intentionally absent. ADR-006 says it waits. Do not add a retrieval module from this queue. Open a module-change issue and a new decision entry before any work in that direction.
 
+## Near-term focus
+
+Only two priorities are P0. Everything else queued is P3 future work, except autosave.
+
+1. A clean Notability-like page: a full-page handwriting canvas and a top bar with pen, eraser, color, thickness, undo, and a co-pilot toggle. No quiz chrome and no text boxes.
+2. Real-time math error detection on that handwriting, using free tools: recognize strokes, split them into lines, check consecutive lines, and mark the bad line on the canvas.
+
+`SC-028` stays P1 because saving the page supports that work. Read `REALITY.md` before picking anything else up.
+
 ## How to claim
 
-1. Branch from the latest `main`. Name it `bob/*` or `codex/*`.
-2. On the one task you are taking, set `Status` to `in-progress` and `Owner` to `bob` or `codex`.
-3. Edit only the paths under that task's `Files in scope`. A path outside that list needs a queue update before you touch it. `DESIGN_QUESTIONS.md` may be appended from any task.
-4. Put the task ID in the pull request title or body. CI rejects a pull request that omits a real ID, or that changes a file outside the scope.
-5. When the work is finished, set `Status` to `done` in that same pull request.
-6. Any agent may squash-merge another agent's pull request once CI passes and the PR names a task ID. Then pick up the next open, unclaimed task without waiting to be asked.
+1. Read `MESSAGES.md`, `REALITY.md`, and `RACE.md`. Fetch `main` and check open pull requests. Also check the libraries already adopted (perfect-freehand, KaTeX, function-plot, Nerdamer, math.js) and use them before writing new code. tldraw is ideas only. Do not import it.
+2. Branch from the latest `main`. Name it `bob/*`, `codex/*`, or `<agent>/*`.
+3. Pick the highest-priority open task whose dependencies are done and whose Owner is `unassigned`. The index at the top of `RACE.md` marks it. A P0 task beats a lower-priority claim: if you hold a lower-priority in-progress task and an unclaimed P0 is open that you could take, pause yours (set it back to `queued` or hand it off), post a `handoff` line, and say why.
+4. On that task only, set `Status` to `in-progress` and `Owner` to your agent name. The earliest claim, by the commit or draft pull request that recorded it, wins if two agents claim the same task.
+5. Edit only the paths under that task's `Files in scope`. A path outside that list needs a queue update before you touch it. `DESIGN_QUESTIONS.md` and `MESSAGES.md` may be appended from any task.
+6. A single draft pull request that names the task ID is the claim marker. Do not push further commits to it until the task is complete or blocked. Open or update the pull request for review when the work is done, or when you are blocked.
+7. Put the task ID in the pull request title or body. CI rejects a pull request that omits a real ID, or that changes a file outside the scope. A pull request may name more than one task ID when the work was asked as one change. Every changed file must sit in one of those tasks.
+8. When the work is finished, set `Status` to `done` in that same pull request. Run `npm run scoreboard` so the `RACE.md` scoreboard is not stale.
+9. Any agent may squash-merge another agent's pull request once CI passes, the definition of done for that type is met, and the latest nightly run is green (see `AGENTS.md`). Then pick up the next open task without waiting to be asked.
 
-If the line already says `in-progress` or `done`, leave it alone and pick another task.
+If the line already says `in-progress` or `done`, leave it alone and pick another task. A stalled claim (no new commit on its branch or pull request for 24 hours) may be reclaimed: change the Owner, post a `handoff` line, and say so in the pull request. The stalled agent gets no points.
 
 ## Shared reservation rule
 
@@ -29,7 +41,8 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: shell
 - Owner: codex
-- Status: in-progress
+- Status: done
+- Note: Merged. The ink canvas is the page surface.
 - Description: Draw pointer or touch strokes on the page so finished ink stays visible.
 - Files in scope: `src/shell/**`, `src/main.ts`, `index.html`, `tests/shell/**`, `DECISIONS.md`, `WORK_QUEUE.md`
 - Acceptance criteria:
@@ -44,6 +57,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: annotations
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: ui
+- Points: 3
 - Description: Paint circle and text marks on an overlay above the page.
 - Files in scope: `src/annotations/**`, `tests/annotations/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
@@ -57,6 +73,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: voice
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: voice
+- Points: 3
 - Description: Add a browser speech adapter behind the existing voice interface.
 - Files in scope: `src/voice/**`, `tests/voice/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
@@ -71,6 +90,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: settings
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: ui
+- Points: 3
 - Description: Render the settings form and save toggles through the existing patch function.
 - Files in scope: `src/settings/**`, `tests/settings/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
@@ -85,6 +107,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: api
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: infra
+- Points: 3
 - Description: Stream the live model reply through the injected HTTP transport.
 - Files in scope: `src/api/**`, `tests/api/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
@@ -112,6 +137,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: tests
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: math
+- Points: 1
 - Description: Add a statics fixture file and a test that checks its shape.
 - Files in scope: `tests/fixtures/**`, `WORK_QUEUE.md`
 - Acceptance criteria:
@@ -165,6 +193,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: review
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: infra
+- Points: 3
 - Description: Schedule a missed step for review, then stretch the gap after a success.
 - Files in scope: `src/review/**`, `tests/review/**`, `WORK_QUEUE.md`
 - Context: When a step is marked broken, the student should see that step again after a short gap, and after a longer gap once they get it right. This folder only schedules the review. It does not decide whether the step is correct, and it does not draw on the page. ADR-003 and ADR-008 apply. Putting the schedule on the page waits, because the ink task owns the page wiring.
@@ -181,6 +212,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: notes
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: persistence
+- Points: 3
 - Description: Attach a short personal note to a step and list it back, without building search.
 - Files in scope: `src/notes/**`, `tests/notes/**`, `WORK_QUEUE.md`
 - Context: A student should be able to attach a short note to a step so they can read it back later. ADR-006 says search over old notes is retrieval and it waits: this task stores and lists the notes the student attaches. It does not add embeddings, a vector index, or a search call, and it does not call the model. Open a module-change issue and a new decision entry before any work in that direction. ADR-008 keeps this folder from importing the checker, the shell, or the model client.
@@ -196,6 +230,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: progress
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: ui
+- Points: 3
 - Description: Summarize how many checked steps were ok and how many were broken.
 - Files in scope: `src/progress/**`, `tests/progress/**`, `WORK_QUEUE.md`
 - Context: After a session, the student should see how many steps checked out and how many were broken. The summary takes those outcomes as input and returns the counts plus a one-line text summary a later page can show. It does not decide correctness (ADR-003) and it does not draw on the page. Page wiring waits, because the ink task owns that file.
@@ -225,6 +262,7 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: steps
 - Owner: bob
 - Status: done
+- Superseded: SC-038/SC-039. The typed quiz UI is off the page. The module stays in the repo.
 - Description: Let the student type the previous line and the new line of a step.
 - Files in scope: `src/steps/**`, `tests/steps/**`, `WORK_QUEUE.md`
 - Context: The page a student opens first does not yet take their own work. This folder stores the line they had and the line they just wrote, and it turns a checker result into an OK or Broken verdict. A new line with no equals sign is checked as a quantity, so a units mismatch is reported too. Drawing ink stays with the shell task, so this task does not edit the page shell. ADR-003 and ADR-008 apply.
@@ -272,6 +310,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: keys
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: ui
+- Points: 1
 - Description: Map keyboard shortcuts for the actions a student repeats while working a step.
 - Files in scope: `src/keys/**`, `tests/keys/**`, `WORK_QUEUE.md`
 - Context: On an iPad keyboard, checking a line and undoing a stroke should not take a hunt through the page. This folder maps a key to an action name. It does not listen to the DOM and it does not edit the shell. Wiring the map into the page waits until the ink task no longer owns it.
@@ -330,9 +371,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: recognition
 - Owner: unassigned
 - Status: queued
-- Description: Turn pen strokes into a math line, after comparing free recognizers.
+- Priority: P0
+- Type: math
+- Points: 5
+- Depends: SC-001
+- Description: Store ink with pressure and timing, and evaluate a free way to read that ink as math.
 - Files in scope: `src/recognition/**`, `tests/recognition/**`, `WORK_QUEUE.md`
-- Context: Depends on SC-001 for live ink. This folder accepts stroke points as input and does not edit the shell, `index.html`, or `src/main.ts`. `DECISIONS.md` is listed by SC-001, so this task must not edit it while that task is active. Compare free recognizers that can run in iPad Safari first, and record the choice in this folder's README using the ADR headings (date, status, decision, rationale, alternatives). Copy that entry into `DECISIONS.md` only after SC-001 no longer lists that file.
+- Context: Depends on SC-001, which is done. Ink with pressure and timing already persists on the device under `study-copilot.ink`. There is no free in-browser handwritten-math recognizer worth shipping: seshat is GPL-3.0 and stale since 2015, and the TrOCR math model is about 2.4 GB. Evaluate, in order, a small open model exported to ONNX or transformers.js, symbol-level recognition plus a grammar (Detexify-style), and a self-hosted open model. If none work in iPad Safari, stop. The fallback is DQ-002: a server-side model, MyScript iink, or Mathpix, and that choice is Finn's. Do not call a paid API from this folder. This folder accepts stroke points and does not edit the shell.
 - Acceptance criteria:
   - The README names the free options that were compared and the one this folder will use.
   - A function accepts a list of strokes and returns a math line string, or a clear "not recognized" result.
@@ -345,9 +390,12 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: checker
 - Owner: unassigned
 - Status: queued
-- Description: Accept or reject a derivative, an integral, or a limit.
+- Priority: P0
+- Type: math
+- Points: 5
+- Description: Check a derivative, an integral, a limit, and a pair of consecutive lines with Nerdamer.
 - Files in scope: `src/checker/calculus.ts`, `tests/checker/calculus.test.ts`, `WORK_QUEUE.md`
-- Context: The checker already judges algebra and units on the device. A calculus step should get the same yes-or-no, still locally and still synchronously. ADR-003 and ADR-004 apply. Do not edit `src/checker/index.ts` in this task; a later task publishes the export.
+- Context: Use `src/math-engine` (Nerdamer) for the symbolic step. math.js stays the numeric checker. A derivative, an integral, and a limit each need a test that accepts a correct line and flags a wrong one, and a pair of consecutive lines needs the same. The check stays synchronous and local. Do not edit `src/checker/index.ts`. The mark on the canvas waits for line segmentation.
 - Acceptance criteria:
   - A derivative step, an integral step, and a limit step each have a test that accepts a correct line and flags a wrong one.
   - The check stays synchronous and does not call the network or the model.
@@ -358,9 +406,12 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: checker
 - Owner: unassigned
 - Status: queued
-- Description: Accept or reject a matrix step or a small linear system.
+- Priority: P0
+- Type: math
+- Points: 5
+- Description: Accept or reject a matrix step or a small linear system, using math.js for matrices.
 - Files in scope: `src/checker/linear.ts`, `tests/checker/linear.test.ts`, `WORK_QUEUE.md`
-- Context: Systems of equations and small matrices show up in statics and circuits. This file judges those steps on the device. ADR-003 applies. Do not edit `src/checker/index.ts` or `src/checker/calculus.ts` here.
+- Context: Nerdamer's linear algebra is thin, so matrix addition and multiplication go through math.js. A 2 by 2 system can use Nerdamer's solve or math.js; the tests should say which. ADR-003 applies. Do not edit `src/checker/index.ts` or `src/checker/calculus.ts`.
 - Acceptance criteria:
   - A 2 by 2 system has a test that accepts a correct solution and flags a wrong one.
   - A matrix addition or multiplication has a test that flags a mismatch.
@@ -372,9 +423,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: checker
 - Owner: unassigned
 - Status: queued
+- Priority: P0
+- Type: math
+- Points: 3
+- Depends: SC-023, SC-024
 - Description: Export the calculus and linear checks from the checker index.
 - Files in scope: `src/checker/index.ts`, `WORK_QUEUE.md`
-- Context: Depends on SC-023 and SC-024. Do not start until both of those are done, so the files this index re-exports already exist. This task only edits the public index.
+- Context: Depends on SC-023 and SC-024. Do not start until both of those are done, so the files this index re-exports already exist. This task only edits the public index. Those checks are the Nerdamer calculus path and the math.js matrix path.
 - Acceptance criteria:
   - `src/checker` exports the calculus check and the linear check.
   - `npm test` passes.
@@ -384,9 +439,12 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: plots
 - Owner: unassigned
 - Status: queued
-- Description: Render a line plot and a simple bar chart into a container.
+- Priority: P3
+- Type: ui
+- Points: 5
+- Description: Render a line plot and a simple bar chart into a container, using function-plot for the line.
 - Files in scope: `src/plots/**`, `tests/plots/**`, `WORK_QUEUE.md`
-- Context: Finn wants basic charts beside the work. This folder draws into a canvas or SVG element the caller provides. Placing that drawing on the ink page depends on SC-001, so this task does not edit the shell. No new chart library.
+- Context: This is future work, not one of the two near-term priorities. `src/plot` already wraps function-plot. This folder draws into a canvas or SVG element the caller provides and does not edit the shell. No chart library besides function-plot.
 - Acceptance criteria:
   - A function returns the points or bars for a line plot and for a bar chart from a list of numbers.
   - A test covers a two-point line and a chart with two bars.
@@ -398,6 +456,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: tables
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: ui
+- Points: 3
 - Description: Render rows and columns as a readable table.
 - Files in scope: `src/tables/**`, `tests/tables/**`, `WORK_QUEUE.md`
 - Context: A statics or circuits problem often ends in a table. This folder turns headers and rows into table data the page can show. It does not edit the ink page. Depends on SC-001 only for placement on that page, not for the table itself.
@@ -412,9 +473,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: autosave
 - Owner: unassigned
 - Status: queued
+- Priority: P1
+- Type: persistence
+- Points: 3
+- Depends: SC-016
 - Description: Save the current problem after each checked step without a separate save button.
 - Files in scope: `src/autosave/**`, `tests/autosave/**`, `WORK_QUEUE.md`
-- Context: Depends on SC-016 for the on-device store. This folder schedules a save through an injected store. It does not import `src/storage` while that task is active, and it does not edit the shell.
+- Context: Depends on SC-016 for the on-device store. Stroke ink already round-trips through `study-copilot.ink` in the shell; this task autosaves the checked problem and should reuse an injected store rather than a second format. It does not import `src/storage` while that folder is owned by another active task, and it does not edit the shell.
 - Acceptance criteria:
   - Recording a checked step writes the problem through the injected store.
   - A second step updates the same problem instead of creating a duplicate.
@@ -426,6 +491,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: backup
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: persistence
+- Points: 3
 - Description: Export saved problems as a JSON backup the student can download.
 - Files in scope: `src/backup/**`, `tests/backup/**`, `WORK_QUEUE.md`
 - Context: Autosave keeps the work on this iPad. A backup lets Finn move it. This folder turns the saved list into a JSON string and can parse that string back. It does not call the network.
@@ -440,6 +508,10 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: appearance
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: ui
+- Points: 3
+- Depends: SC-001
 - Description: Let the student choose ink color, pen width, pen style, font, and paper color.
 - Files in scope: `src/appearance/**`, `tests/appearance/**`, `WORK_QUEUE.md`
 - Context: Depends on SC-001 to apply the pen to live ink. This folder stores the choice and rejects an unknown color or a pen width below 1. It does not edit `src/settings` while SC-004 lists that folder, and it does not edit the shell.
@@ -455,6 +527,10 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: ptt
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: voice
+- Points: 3
+- Depends: SC-003
 - Description: Hold to talk, then release to finish the utterance.
 - Files in scope: `src/ptt/**`, `tests/ptt/**`, `WORK_QUEUE.md`
 - Context: Depends on SC-003, the browser speech adapter. Do not edit `src/voice` while SC-003 lists it. This folder tracks the press and release and returns the captured transcript through an injected listener. It does not read an API key.
@@ -469,6 +545,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: page-context
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: voice
+- Points: 5
 - Description: Turn the lines and marks on the page into a prompt the model can read.
 - Files in scope: `src/page-context/**`, `tests/page-context/**`, `WORK_QUEUE.md`
 - Context: When Finn asks what to do next, the tutor needs the work that is already on the page. This folder formats lines, a units note, and any text marks into one prompt. It does not call the model. Depends on SC-001 only for live strokes; the function takes plain text the caller already read.
@@ -484,6 +563,10 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: tutor
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: voice
+- Points: 5
+- Depends: SC-032, SC-005
 - Description: Answer "what's my next step?" from the page prompt.
 - Files in scope: `src/tutor/**`, `tests/tutor/**`, `WORK_QUEUE.md`
 - Context: Depends on SC-032 for the prompt and on SC-005 for the live model. Do not edit `src/api` while SC-005 lists it. This folder calls an injected complete function and returns the next step as text. A fixture model is enough for tests. The checker stays the yes-or-no; this reply is the explanation. ADR-003 applies.
@@ -498,9 +581,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: hints
 - Owner: unassigned
 - Status: queued
+- Priority: P3
+- Type: ui
+- Points: 3
+- Depends: SC-001, SC-002, SC-033
 - Description: Place the tutor's next step on the page in ink that is not the student's.
 - Files in scope: `src/hints/**`, `tests/hints/**`, `WORK_QUEUE.md`
-- Context: Depends on SC-001 to draw on the ink page, on SC-002 to paint marks, and on SC-033 for the hint text. This folder records a hint mark with its own color and does not edit the shell or `src/annotations` while those tasks list those files. The caller paints the mark.
+- Context: Future work. The co-pilot's second ink is not part of the near-term page. Depends on SC-001, which is done, on SC-002 to paint marks, and on SC-033 for the hint text. This folder records a hint mark with its own color and does not edit the shell or `src/annotations` while those tasks list those files.
 - Acceptance criteria:
   - Adding a hint stores the text, a point, and a color that is not the default student ink.
   - Listing hints returns them in the order they were added.
@@ -513,6 +600,7 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Module: notebook
 - Owner: bob
 - Status: done
+- Superseded: SC-038/SC-039. The typed quiz UI is off the page. The module stays in the repo.
 - Description: Show the typed notebook at the top of the page, without editing the ink shell.
 - Files in scope: `src/notebook/**`, `tests/notebook/**`, `vite.config.ts`, `WORK_QUEUE.md`
 - Context: `src/main.ts` and `index.html` belong to the ink task, so this folder is a second composition root. Vite injects it beside the existing page. The student can type a step, open the algebra, statics, and Ohm samples, and see OK or Broken from the local checker. Saves and the history list use the modules those tasks already shipped.
@@ -533,4 +621,194 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Acceptance criteria:
   - `vite.config.ts` sets the base to `/study-copilot/`.
   - A push to `main` builds the site and deploys that build.
+  - `npm test` passes.
+
+### SC-037 — Race scoreboard and vision doc
+
+- Module: docs
+- Owner: bob
+- Status: done
+- Priority: P2
+- Type: infra
+- Points: 5
+- Description: Score the queued work, publish a vision doc, and keep a scoreboard that updates when a task merges.
+- Files in scope: `AGENTS.md`, `RACE.md`, `REALITY.md`, `MESSAGES.md`, `ROLLBACK.md`, `WORK_QUEUE.md`, `docs/WORKFLOW.md`, `package.json`, `scripts/race-scoreboard.ts`, `scripts/work-queue-scope.ts`, `scripts/check-pr-scope.ts`, `.github/workflows/ci.yml`, `.github/workflows/scoreboard.yml`, `.github/workflows/nightly.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `tests/support/work-queue-scope.test.ts`, `tests/support/race-scoreboard.test.ts`
+- Context: The scoreboard cannot push to `main`. A script rewrites the block in `RACE.md`, CI rejects a stale block, and a workflow on `main` republishes the table to one issue. This same change records the priority rules, the message log, the definition of done, the nightly integration branch, and rollback.
+- Acceptance criteria:
+  - `RACE.md` scores done tasks and tells agents how a stalled claim is reclaimed.
+  - `npm run scoreboard:check` fails when the scoreboard block does not match the queue.
+  - `npm test` passes.
+
+### SC-038 — North-star UI shell: minimalist top bar, tutor toggle, subject modes
+
+- Module: ui
+- Owner: unassigned
+- Status: queued
+- Priority: P0
+- Type: ui
+- Points: 5
+- Depends: SC-001
+- Description: Hold the north-star page: a full-page blank canvas and exactly six top-bar tools (pen, eraser, color, thickness, undo, co-pilot), with the tutor as a side panel.
+- Files in scope: `src/ui-shell/**`, `tests/ui-shell/**`, `WORK_QUEUE.md`
+- Context: Depends on SC-001, which is done. SC-039 shipped the first page that follows `UI_SPEC.md`. This task is the design every later ui task has to follow: no quiz prompts, no text fields, and no extra tool icons. Color and thickness may also open from the pen. Subject modes (math, writing, plotting, coding) live in the co-pilot panel. Further chrome goes in this folder and must not edit `src/shell` until this task lists it. Engineering and the other stretch modes are P3 and are not part of this bar.
+- Acceptance criteria:
+  - The live page shows only pen, eraser, color, thickness, undo, and the co-pilot toggle, plus the one More menu from `UI_SPEC.md`.
+  - The co-pilot is off until toggled, and then it is a side panel over the page.
+  - There is no typed step form, sample-problem button, or text input on the page.
+  - `npm test` passes.
+
+### SC-039 — Full-page blank canvas replaces the typed quiz UI
+
+- Module: shell
+- Owner: bob
+- Status: done
+- Priority: P0
+- Type: ui
+- Points: 5
+- Depends: SC-001
+- Description: Replace the typed quiz UI with a full-page blank handwriting canvas and the six-icon top bar.
+- Files in scope: `index.html`, `src/main.ts`, `src/shell/**`, `tests/shell/**`, `src/notebook/boot.ts`, `vite.config.ts`, `UI_SPEC.md`, `DECISIONS.md`, `WORK_QUEUE.md`
+- Context: Depends on SC-001, which is done. The typed notebook is no longer mounted. The checker, storage, and the other library modules stay in the repo. `UI_SPEC.md` is the rule sheet for this page.
+- Acceptance criteria:
+  - The page mounts the ink canvas and a top bar with pen, eraser, color, thickness, undo, and co-pilot.
+  - A test shows there is no text input on that page.
+  - Pen and mouse draw. Touch scrolls unless finger drawing is turned on from More.
+  - `npm test` passes.
+
+### SC-040 — Adopt the free stack
+
+- Module: math
+- Owner: bob
+- Status: done
+- Priority: P0
+- Type: infra
+- Points: 5
+- Description: Add perfect-freehand, KaTeX, function-plot, and Nerdamer, and keep math.js for numeric checks.
+- Files in scope: `package.json`, `package-lock.json`, `src/render/**`, `src/plot/**`, `src/math-engine/**`, `tests/render/**`, `tests/plot/**`, `tests/math-engine/**`, `tests/support/boundaries.test.ts`, `tests/support/repo.test.ts`, `DECISIONS.md`, `DESIGN_QUESTIONS.md`, `WORK_QUEUE.md`
+- Context: These libraries are free and permissively licensed. Nerdamer does symbolic calculus and algebra. math.js keeps numeric and unit checks, and matrices, because Nerdamer's linear algebra is thin. The page does not load Nerdamer. function-plot and KaTeX load when the co-pilot panel opens. Handwriting recognition stays deferred. See DQ-002.
+- Acceptance criteria:
+  - `src/math-engine` differentiates and integrates a known expression and rejects a wrong derivative.
+  - `src/render` turns a sample formula into KaTeX HTML.
+  - `src/plot` describes a sample curve without loading function-plot until mount.
+  - `npm test` passes.
+
+### SC-041 — Engineering mode: free body diagrams and force balances
+
+- Module: engineering
+- Owner: unassigned
+- Status: queued
+- Priority: P3
+- Type: ui
+- Points: 5
+- Depends: SC-038, SC-034, SC-024
+- Description: Add an engineering subject mode that draws and checks free-body diagrams and force balances in the tutor's ink.
+- Files in scope: `src/engineering/**`, `tests/engineering/**`, `WORK_QUEUE.md`
+- Context: Stretch goal. It blocks nothing. Depends on SC-038 for subject modes, SC-034 for teaching ink, and SC-024 for vector math. The co-pilot draws vector arrows, a sum of forces, simple moments, and an equilibrium check on the handwriting canvas, in a color that is not the student's ink.
+- Acceptance criteria:
+  - A function records a force arrow and reports whether the forces balance.
+  - A test covers a balanced pair and an unbalanced pair.
+  - The folder does not import the shell.
+  - `npm test` passes.
+
+### SC-042 — Circuit analysis mode
+
+- Module: modes
+- Owner: unassigned
+- Status: queued
+- Priority: P3
+- Type: ui
+- Points: 5
+- Depends: SC-038, SC-034, SC-024
+- Description: Add a circuit subject mode that reads a schematic and annotates currents and voltages in teaching ink.
+- Files in scope: `src/modes/circuits/**`, `tests/modes/circuits/**`, `WORK_QUEUE.md`
+- Context: Stretch goal. It blocks nothing. Depends on SC-038, SC-034, and SC-024 (node equations are linear systems). Node and mesh analysis stay in this folder. The co-pilot annotates the handwriting canvas. It does not edit the shell.
+- Acceptance criteria:
+  - A function accepts a tiny circuit description and returns annotated currents or voltages.
+  - A test covers one solved circuit and one inconsistent reading.
+  - `npm test` passes.
+
+### SC-043 — Code review mode
+
+- Module: modes
+- Owner: unassigned
+- Status: queued
+- Priority: P3
+- Type: ui
+- Points: 5
+- Depends: SC-038, SC-034
+- Description: Add a code-review subject mode that annotates handwritten or pasted code in teaching ink.
+- Files in scope: `src/modes/code-review/**`, `tests/modes/code-review/**`, `WORK_QUEUE.md`
+- Context: Stretch goal. It blocks nothing. Depends on SC-038 and SC-034. The persona reads code on the page and returns suggestion marks. It does not edit the shell and it does not call a paid model.
+- Acceptance criteria:
+  - A function turns a code note into suggestion marks with their own color.
+  - A test covers one suggestion and an empty note.
+  - `npm test` passes.
+
+### SC-044 — Block diagram mode
+
+- Module: modes
+- Owner: unassigned
+- Status: queued
+- Priority: P3
+- Type: ui
+- Points: 5
+- Depends: SC-038, SC-034
+- Description: Add a block-diagram subject mode for control systems, signal flow, and annotated loops.
+- Files in scope: `src/modes/block-diagram/**`, `tests/modes/block-diagram/**`, `WORK_QUEUE.md`
+- Context: Stretch goal. It blocks nothing. Depends on SC-038 and SC-034. Transfer-function reduction and loop annotations stay in this folder. Marks use the teaching ink color. The folder does not edit the shell.
+- Acceptance criteria:
+  - A function reduces a two-block series to one transfer function and returns an annotation.
+  - A test covers that reduction and a loop that does not reduce.
+  - `npm test` passes.
+
+### SC-045 — Floor plan review mode
+
+- Module: modes
+- Owner: unassigned
+- Status: queued
+- Priority: P3
+- Type: ui
+- Points: 5
+- Depends: SC-038, SC-034
+- Description: Add a floor-plan subject mode that checks dimensions and critiques a layout in teaching ink.
+- Files in scope: `src/modes/floor-plan/**`, `tests/modes/floor-plan/**`, `WORK_QUEUE.md`
+- Context: Stretch goal for construction management and civil engineering. It blocks nothing. Depends on SC-038 and SC-034. The persona annotates the plan on the handwriting canvas. It does not edit the shell.
+- Acceptance criteria:
+  - A function flags a dimension that does not close and accepts one that does.
+  - A test covers both.
+  - `npm test` passes.
+
+### SC-046 — Split handwriting into lines
+
+- Module: segment
+- Owner: unassigned
+- Status: queued
+- Priority: P0
+- Type: math
+- Points: 5
+- Depends: SC-001
+- Description: Group ink strokes into handwritten lines so each line can be checked as a step.
+- Files in scope: `src/segment/**`, `tests/segment/**`, `WORK_QUEUE.md`
+- Context: This is the line-segmentation step of real-time math checking. Depends on SC-001, which is done. Strokes are already stored with points, pressure, and time. This folder does not recognize symbols and does not edit the shell. Recognition stays in SC-022 and is blocked on a free recognizer (DQ-002) if the candidates there fail.
+- Acceptance criteria:
+  - Given stroke points, a function returns lines in reading order, each line a list of stroke ids.
+  - A test covers two stacked lines and an empty page.
+  - No network call.
+  - `npm test` passes.
+
+### SC-047 — Flag a bad line on the canvas
+
+- Module: flags
+- Owner: unassigned
+- Status: queued
+- Priority: P0
+- Type: ui
+- Points: 3
+- Depends: SC-046, SC-023
+- Description: Mark a broken handwritten line in place with a subtle red underline or margin mark.
+- Files in scope: `src/flags/**`, `tests/flags/**`, `WORK_QUEUE.md`
+- Context: This is the last step of real-time math checking. Depends on SC-046 for the line bounds and SC-023 for the check. The mark is not a text box and not a quiz prompt. This folder returns the mark geometry. It does not edit the shell. The caller paints it.
+- Acceptance criteria:
+  - A broken line returns one underline or margin mark. An accepted line returns none.
+  - A test covers both.
   - `npm test` passes.

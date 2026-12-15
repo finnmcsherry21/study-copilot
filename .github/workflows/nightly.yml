@@ -1,0 +1,157 @@
+# Verifies main on the unprotected integration branch. Skips the install
+# and test when main has not moved since the last green Verified-SHA, so a
+# quiet day does not spend CI minutes. This job never pushes to main.
+name: nightly
+
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: nightly-integration
+  cancel-in-progress: false
+
+jobs:
+  integrate:
+    name: Nightly integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Skip when main is unchanged
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin main
+          main_sha=$(git rev-parse origin/main)
+          echo "main_sha=$main_sha" >> "$GITHUB_OUTPUT"
+          verified=$(gh issue list --state open --limit 20 --json title,body --jq '.[] | select(.title == "Nightly integration") | .body' | awk '/^Verified-SHA: / { print $2; exit }')
+          if [ -n "$verified" ] && [ "$verified" = "$main_sha" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Nightly integration"
+              echo "Skipped. Main is unchanged since the last green run."
+              echo "Verified-SHA: $verified"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update the integration branch
+        id: branch
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          if git fetch origin integration; then
+            git switch -C integration origin/integration
+            git merge origin/main --no-edit
+          else
+            git switch -C integration origin/main
+          fi
+          git push origin integration
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Verified candidate: $sha" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install, lint, typecheck, test, and build
+        id: check
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          npm ci
+          npm run check
+
+      - name: Smoke the preview and the live site
+        id: smoke
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/preview.log" 2>&1 &
+          preview_pid=$!
+          ok=0
+          for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+            if curl -fsS "http://127.0.0.1:4173/study-copilot/" -o /tmp/preview.html; then
+              ok=1
+              break
+            fi
+            sleep 1
+          done
+          kill "$preview_pid" || true
+          test "$ok" = 1
+          grep -q 'Study Copilot' /tmp/preview.html
+          grep -q 'id="app"' /tmp/preview.html
+          code=$(curl -sS -o /tmp/live.html -w '%{http_code}' https://finnmcsherry21.github.io/study-copilot/)
+          test "$code" = 200
+          grep -q 'Study Copilot' /tmp/live.html
+
+      - name: Record the nightly result
+        if: always() && steps.gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: ${{ steps.check.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+          SHA: ${{ steps.branch.outputs.sha }}
+        run: |
+          if [ "$CHECK" = "success" ] && [ "$SMOKE" = "success" ]; then
+            status=green
+          else
+            status=red
+          fi
+          stamp=$(date -u '+%Y-%m-%d %H:%M')
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          line="$stamp UTC | nightly | nightly | main | $status ${SHA} $run_url"
+          python3 - "$line" << 'PY'
+          import pathlib, sys
+          line = sys.argv[1]
+          path = pathlib.Path('MESSAGES.md')
+          text = path.read_text()
+          start = '<!-- messages:start -->'
+          end = '<!-- messages:end -->'
+          if start not in text or end not in text:
+              raise SystemExit('MESSAGES.md is missing its markers')
+          pre, rest = text.split(start, 1)
+          mid, post = rest.split(end, 1)
+          path.write_text(f"{pre}{start}\n{line}\n{mid.lstrip(chr(10))}{end}{post}")
+          PY
+          git add MESSAGES.md
+          git commit -m "Record the nightly integration result"
+          git push origin integration
+          if [ "$status" = "green" ]; then
+            verified="$SHA"
+          else
+            verified=$(gh issue list --state open --limit 20 --json title,body --jq '.[] | select(.title == "Nightly integration") | .body' | awk '/^Verified-SHA: / { print $2; exit }')
+          fi
+          {
+            echo "Status: $status"
+            echo "Date: $stamp UTC"
+            echo "Run: $run_url"
+            echo "Verified-SHA: ${verified:-none}"
+            echo "Integration-SHA: $SHA"
+            echo ""
+            echo "Scheduled runs on main report this commit as headSha from \`gh run list --workflow nightly --status success --limit 1 --json headSha\`."
+          } > "$RUNNER_TEMP/nightly.md"
+          cat "$RUNNER_TEMP/nightly.md" >> "$GITHUB_STEP_SUMMARY"
+          number=$(gh issue list --state open --limit 20 --json number,title --jq '.[] | select(.title == "Nightly integration") | .number' | head -n 1)
+          if [ -z "$number" ]; then
+            gh issue create --title "Nightly integration" --body-file "$RUNNER_TEMP/nightly.md"
+            number=$(gh issue list --state open --limit 20 --json number,title --jq '.[] | select(.title == "Nightly integration") | .number' | head -n 1)
+          else
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/nightly.md"
+          fi
+          gh issue pin "$number" || echo "The token could not pin the issue. The title Nightly integration is the stable handle."
+          test "$status" = "green"

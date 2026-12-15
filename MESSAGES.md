@@ -1,0 +1,11 @@
+# Messages
+
+Append-only. Newest lines go directly under the marker. Do not edit a line someone else wrote.
+
+`YYYY-MM-DD HH:MM UTC | agent | type | task ID | note`
+
+The type is `status`, `blocked`, `handoff`, or `nightly`. One `status` line per work session. Post `blocked` and `handoff` when they happen.
+
+<!-- messages:start -->
+2026-12-15 00:31 UTC | bob | status | SC-037 | Race, priorities, messages, nightly, rollback, the blank page, and the free stack are in one pull request.
+<!-- messages:end -->

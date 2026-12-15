@@ -19,7 +19,7 @@ describe('repo guideposts', () => {
   })
 
   it('keeps a module README with a boundary section', () => {
-    for (const name of ['shell', 'annotations', 'voice', 'settings', 'api', 'checker']) {
+    for (const name of ['shell', 'annotations', 'voice', 'settings', 'api', 'checker', 'storage', 'render', 'plot', 'math-engine']) {
       const readme = readFileSync(join(root, 'src', name, 'README.md'), 'utf8')
       expect(readme).toContain('## Must not touch')
       expect(readme).toContain('## Public interface')

@@ -2,52 +2,173 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Study Copilot</title>
     <style>
-      body {
+      html,
+      body,
+      #app {
+        height: 100%;
         margin: 0;
-        font-family: "Iowan Old Style", Palatino, Georgia, serif;
-        background: #f4f1ea;
+        background: #fff;
         color: #1c1915;
       }
 
-      #app {
-        max-width: 58rem;
-        margin: 0 auto;
-        padding: 2.5rem 1.25rem 4rem;
+      body {
+        font-family: "Iowan Old Style", Palatino, Georgia, serif;
       }
 
-      h1 {
-        margin: 0 0 0.75rem;
-        font-size: 2rem;
-        font-weight: 600;
-        letter-spacing: -0.03em;
+      button {
+        font: inherit;
+        color: inherit;
       }
 
-      p {
-        margin: 0 0 0.75rem;
-        line-height: 1.5;
-        font-size: 1.05rem;
+      .study-page {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background: #fff;
       }
 
-      .notebook {
-        min-height: min(68vh, 46rem);
-        margin: 1.5rem 0;
-        overflow: hidden;
-        border: 1px solid #d7d0c2;
-        border-radius: 0.5rem;
-        background-color: #fffdf8;
-        background-image: linear-gradient(#d9e2ee 1px, transparent 1px);
-        background-size: 100% 2rem;
-        box-shadow: 0 1rem 2.5rem rgb(61 51 37 / 0.08);
+      .top-bar {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 44px;
+        padding: 0 8px;
+        border-bottom: 1px solid #e6e2da;
+        background: #fff;
+      }
+
+      .tool-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+      }
+
+      .tool-button[aria-pressed='true'] {
+        background: #f3f1eb;
+      }
+
+      .tool-spacer {
+        margin-left: auto;
+      }
+
+      .page-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        background: #fff;
       }
 
       .notebook-ink-canvas {
         display: block;
         width: 100%;
-        height: 100%;
-        cursor: crosshair;
+        background: #fff;
+      }
+
+      .tool-popover,
+      .more-menu {
+        position: absolute;
+        top: 48px;
+        z-index: 2;
+        padding: 8px;
+        border: 1px solid #e6e2da;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 10px 28px rgb(28 25 21 / 0.08);
+      }
+
+      .tool-popover {
+        left: 8px;
+      }
+
+      .more-menu {
+        right: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .swatches,
+      .sizes,
+      .subject-modes {
+        display: flex;
+        gap: 6px;
+      }
+
+      .sizes {
+        margin-top: 8px;
+      }
+
+      .swatch {
+        width: 24px;
+        height: 24px;
+        border: 1px solid rgb(28 25 21 / 0.2);
+        border-radius: 50%;
+      }
+
+      .size-choice,
+      .menu-item,
+      .subject-mode {
+        width: auto;
+        height: 32px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 8px;
+        background: #f6f4ef;
+      }
+
+      .menu-item[aria-pressed='true'],
+      .subject-mode[aria-pressed='true'] {
+        background: #e7e2d6;
+      }
+
+      .tutor-panel {
+        position: fixed;
+        top: 44px;
+        right: 0;
+        bottom: 0;
+        width: min(22rem, 88vw);
+        padding: 16px;
+        overflow: auto;
+        border-left: 1px solid #e6e2da;
+        background: #fff;
+        box-shadow: -12px 0 32px rgb(28 25 21 / 0.06);
+      }
+
+      .tutor-panel[hidden],
+      .tool-popover[hidden],
+      .more-menu[hidden] {
+        display: none;
+      }
+
+      .tutor-title {
+        margin: 0 0 8px;
+        font-size: 1.15rem;
+      }
+
+      .tutor-copy {
+        margin: 0 0 12px;
+        line-height: 1.4;
+      }
+
+      .tutor-math {
+        margin: 0 0 12px;
+        overflow-x: auto;
+      }
+
+      .tutor-plot {
+        width: 280px;
+        height: 160px;
+        margin-bottom: 12px;
       }
     </style>
   </head>

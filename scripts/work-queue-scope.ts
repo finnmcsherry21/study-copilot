@@ -4,6 +4,10 @@ export interface QueueTask {
   owner: string
   description: string
   files: string[]
+  priority: string
+  points: number | null
+  type: string
+  depends: string[]
 }
 
 export interface ScopeCheck {
@@ -11,8 +15,8 @@ export interface ScopeCheck {
   errors: string[]
 }
 
-const SHARED_PATHS = new Set(['WORK_QUEUE.md', 'DESIGN_QUESTIONS.md'])
-const ALWAYS_ALLOWED = new Set(['DESIGN_QUESTIONS.md'])
+const SHARED_PATHS = new Set(['WORK_QUEUE.md', 'DESIGN_QUESTIONS.md', 'MESSAGES.md'])
+const ALWAYS_ALLOWED = new Set(['DESIGN_QUESTIONS.md', 'MESSAGES.md'])
 const ACTIVE_STATUSES = new Set(['queued', 'in-progress', 'open', 'claimed'])
 
 export function extractTaskIds(text: string): string[] {
@@ -37,12 +41,18 @@ export function parseQueue(markdown: string): QueueTask[] {
     const description = chunk.match(/^- Description:\s*(.+)$/m)?.[1]?.trim() ?? ''
     const filesLine = chunk.match(/^- Files in scope:\s*(.+)$/m)?.[1] ?? ''
     const files = [...filesLine.matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? '')
+    const pointsMatch = chunk.match(/^- Points:\s*(\d+)\s*$/m)
+    const dependsLine = chunk.match(/^- Depends:\s*(.+)$/m)?.[1] ?? ''
     tasks.push({
       id,
       status,
       owner,
       description,
       files: files.filter((file) => file.length > 0),
+      priority: chunk.match(/^- Priority:\s*(P[0-3])\s*$/m)?.[1] ?? '',
+      points: pointsMatch?.[1] ? Number(pointsMatch[1]) : null,
+      type: chunk.match(/^- Type:\s*(ui|math|persistence|docs|infra|voice)\s*$/m)?.[1] ?? '',
+      depends: [...dependsLine.matchAll(/SC-\d+/g)].map((match) => match[0] ?? '').filter((id) => id.length > 0),
     })
   }
   return tasks
@@ -102,12 +112,32 @@ export function findScopeOverlaps(tasks: readonly QueueTask[]): string[] {
   return problems
 }
 
+export function isRollbackRequest(headRef: string, title: string): boolean {
+  return headRef.startsWith('rollback/') || /^Rollback\b/i.test(title.trim())
+}
+
+export function commitsOnlyRevert(subjects: readonly string[]): boolean {
+  return subjects.length > 0 && subjects.every((subject) => /^Revert\b/.test(subject))
+}
+
 export function checkScope(input: {
   title: string
   body: string
   files: readonly string[]
   queue: string
+  headRef?: string
+  commitSubjects?: readonly string[]
 }): ScopeCheck {
+  if (isRollbackRequest(input.headRef ?? '', input.title)) {
+    if (!commitsOnlyRevert(input.commitSubjects ?? [])) {
+      return {
+        ok: false,
+        errors: ['A rollback pull request may only contain revert commits.'],
+      }
+    }
+    return { ok: true, errors: [] }
+  }
+
   const ids = extractTaskIds(`${input.title}\n${input.body}`)
   if (ids.length === 0) {
     return {

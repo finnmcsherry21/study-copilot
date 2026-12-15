@@ -83,3 +83,19 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: `src/shell` exposes `mountNotebookCanvas`, which mounts and manages the base canvas that captures and redraws handwritten ink. It sends completed strokes through the existing `AppShell.addStroke` interface. Future annotation and feature layers remain separate canvases or elements mounted by their own modules.
 - Rationale: The base canvas is a shell responsibility: it is where strokes start, and it must remain responsive on iPad Safari. A small, explicit mounting interface keeps DOM and pointer-event handling out of the composition root while preserving the existing module boundaries. It also lets a later integration task add overlays without giving the shell ownership of annotations, voice, checker, or model behavior.
 - Alternatives considered: Putting pointer and drawing logic in `src/main.ts` would make the composition root a feature module. Giving the annotation layer the ink canvas would blur ownership and invite cross-module imports. A monolithic canvas manager would make independently developed layers harder to test and evolve.
+
+## ADR-011 — Nerdamer for symbolic math, math.js for numbers and units
+
+- Date: 2026-12-15
+- Status: accepted
+- Decision: `src/math-engine` uses Nerdamer for symbolic derivative, integral, simplify, expand, and solve. `src/checker` keeps math.js for numeric algebra, unit checks, and matrices. Nerdamer's linear algebra is too thin for matrix steps, so those stay on math.js. The page does not import Nerdamer, so it is not in the first paint.
+- Rationale: Calculus checks need a symbolic engine, and the algebra checker already works on math.js. Splitting them lets one land without rewriting the other, and both are free to run on the device.
+- Alternatives considered: Replacing math.js with Nerdamer would risk the unit checks that already pass. Calling a hosted computer-algebra service would break the offline checker. Writing a calculus engine from scratch is a larger surface than this app needs.
+
+## ADR-012 — Ink points store pressure and render with perfect-freehand
+
+- Date: 2026-12-15
+- Status: accepted
+- Decision: A `Point` stores `pressure`. A missing, zero, or unsupported reading is saved as 0.5. The canvas fills a perfect-freehand outline instead of a hairline. `AppShell` can undo, redo, clear, and remove strokes. Finished ink also round-trips through the key `study-copilot.ink`. Resize and orientation redraw the stored strokes and do not drop them.
+- Rationale: The blank page has to feel like a notebook, and the later recognizer needs pressure and timing. perfect-freehand is small and MIT-licensed. Keeping the stroke list in the shell means the checker and the recognizer can read it without owning the canvas.
+- Alternatives considered: Leaving strokes as uniform polylines would ignore the pencil. A second canvas library such as tldraw was set aside because of its license. Saving ink only inside the problem store would couple the page to a module that does not know about strokes.
