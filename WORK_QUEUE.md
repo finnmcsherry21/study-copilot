@@ -369,8 +369,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-022 — Recognize handwriting as math
 
 - Module: recognition
-- Owner: unassigned
-- Status: queued
+- Owner: codex
+- Status: done
+- Note: Merged in b94d6a4. This status was restored after a later queue-conflict resolution accidentally put it back to queued.
 - Priority: P0
 - Type: math
 - Points: 5
@@ -781,8 +782,8 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-046 — Split handwriting into lines
 
 - Module: segment
-- Owner: unassigned
-- Status: queued
+- Owner: codex
+- Status: in-progress
 - Priority: P0
 - Type: math
 - Points: 5
@@ -811,4 +812,23 @@ An edit to this file becomes visible to other agents only after its branch is pu
 - Acceptance criteria:
   - A broken line returns one underline or margin mark. An accepted line returns none.
   - A test covers both.
+  - `npm test` passes.
+
+### SC-048 — Make iPad writing reliable and surface live algebra feedback
+
+- Module: shell
+- Owner: codex
+- Status: in-progress
+- Priority: P0
+- Type: ui
+- Points: 5
+- Depends: SC-001
+- Description: Make the notebook comfortable to write on with Apple Pencil, fingers for zoom, a visible eraser, and a first live error mark for a recognized broken algebra step.
+- Files in scope: `src/shell/**`, `tests/shell/**`, `src/main.ts`, `index.html`, `src/recognition/on-device-engine.ts`, `tests/recognition/**`, `UI_SPEC.md`, `DECISIONS.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: Finn directly requested palm-safe writing, pinch zoom, a visible eraser, clearer undo, and feedback when a handwritten equation is wrong. The Pencil hardware double-tap is a native iPadOS API and is not exposed to Safari; the web page must retain a clear on-page eraser control and support any standard pointer eraser button that a browser does expose. This task may use the local SC-022 recognizer and the existing synchronous algebra checker only through `src/main.ts`; the shell still must not import either module.
+- Acceptance criteria:
+  - Resting touch cannot select page text or discard a Pencil stroke; two fingers pinch the canvas between 0.5× and 3×.
+  - The eraser shows its circular target and previews affected ink while active; the undo control is visually unambiguous.
+  - A recognized pair of algebra lines is checked locally and a broken newest line gets a subtle red mark on the page.
+  - The deployed iPad page works without an API key or a network math call after its local model is cached.
   - `npm test` passes.
