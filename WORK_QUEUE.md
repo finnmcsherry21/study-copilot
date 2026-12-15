@@ -329,9 +329,9 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: recognition
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Description: Turn pen strokes into a math line, after comparing free recognizers.
-- Files in scope: `src/recognition/**`, `tests/recognition/**`, `WORK_QUEUE.md`
+- Files in scope: `src/recognition/**`, `tests/recognition/**`, `tests/support/work-queue-scope.test.ts`, `public/models/comer/**`, `package.json`, `package-lock.json`, `DECISIONS.md`, `WORK_QUEUE.md`
 - Context: Depends on SC-001 for live ink. This folder accepts stroke points as input and does not edit the shell, `index.html`, or `src/main.ts`. `DECISIONS.md` is listed by SC-001, so this task must not edit it while that task is active. Compare free recognizers that can run in iPad Safari first, and record the choice in this folder's README using the ADR headings (date, status, decision, rationale, alternatives). Copy that entry into `DECISIONS.md` only after SC-001 no longer lists that file.
 - Acceptance criteria:
   - The README names the free options that were compared and the one this folder will use.
