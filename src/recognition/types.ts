@@ -22,5 +22,7 @@ export interface NotRecognized {
 export type RecognitionOutcome = RecognizedMath | NotRecognized
 
 export interface RecognitionEngine {
+  /** Starts the local model download/session setup without recognizing ink. */
+  warm?(): Promise<void>
   recognize(strokes: readonly InkStroke[]): Promise<{ latex: string; elapsedMs: number }>
 }

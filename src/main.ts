@@ -59,6 +59,16 @@ function installMathFeedback(shell: AppShell, page: StudyPage): () => void {
   let timer: number | undefined
   let generation = 0
   let engine: import('./recognition').RecognitionEngine | undefined
+  const warmTimer = window.setTimeout(() => {
+    void import('./recognition')
+      .then((recognition) => {
+        engine ??= recognition.createOnDeviceRecognitionEngine()
+        return engine.warm?.()
+      })
+      .catch(() => {
+        // Recognition remains optional; handwriting must always work.
+      })
+  }, 900)
 
   const schedule = () => {
     generation += 1
@@ -119,6 +129,7 @@ function installMathFeedback(shell: AppShell, page: StudyPage): () => void {
   return () => {
     stop()
     if (timer !== undefined) window.clearTimeout(timer)
+    if (warmTimer !== undefined) window.clearTimeout(warmTimer)
   }
 }
 

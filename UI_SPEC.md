@@ -22,22 +22,22 @@ One More (…) button sits at the far right for everything else. Notability move
 
 Tapping the active pen again opens a popover for color and thickness. GoodNotes does this: select the pen again to open its settings, then pick a stroke and a color. Color and thickness are also their own icons, so all six tools are on the bar even if the popover is closed. Choosing a swatch or a size closes the popover. Swatches and sizes are buttons, not text fields.
 
-Presets: black `#1c1915`, blue `#2457d6`, red `#d23b3b`, green `#1f7a4d`. Sizes: 4, 8, 14, and 22. The default is black at 8.
+Presets: black `#1c1915`, blue `#2457d6`, red `#d23b3b`, green `#1f7a4d`. Thickness uses a continuous 2–30 slider, defaulting to 8, so the student can tune a fine engineering note or a broad marker stroke precisely.
 
 ## 4. Gestures
 
 - A pen pointer (`pointerType` `pen`) writes. Touch and mouse never create ink.
 - The page disables browser text selection and touch callouts, so a resting hand cannot highlight the notebook while the Pencil writes.
-- A touch wider than 40px is treated as a palm and ignored. One narrow finger pans; two narrow fingers pinch between 0.75× and 3×.
+- A touch wider than 80px is treated as a palm and ignored. One narrow finger pans; two narrow fingers pinch between 0.75× and 3×. While a Pencil is touching the canvas, touch gestures pause so a resting hand cannot move the page under live ink.
 - The eraser button is the reliable Safari control. Browsers can honor a standard stylus eraser button when one is exposed. Apple's side double-tap is an iPadOS native-app interaction, not a Safari web event, so an exact hardware double-tap implementation waits for the native app.
 
 ## 5. Ink
 
-Strokes keep x, y, time, and pressure. Pressure of 0 or an unsupported reading is stored as 0.5. The stroke is a filled outline from perfect-freehand, redrawn at the device pixel ratio when the page resizes or rotates. Resize does not drop strokes. The eraser shows a circular target and previews the ink it will remove. Undo uses a familiar left-turn arrow and walks the history.
+Strokes keep x, y, time, and pressure. Pressure of 0 or an unsupported reading is stored as 0.5. The stroke is a filled outline from perfect-freehand, redrawn at the device pixel ratio when the page resizes or rotates. Resize does not drop strokes. The eraser shows a circular target and grays the ink it will remove until the Pencil lifts, when removal commits. Undo uses a familiar left-turn arrow and walks the history.
 
 ## 6. Local error feedback
 
-After the writer pauses, the page groups the newest handwriting into lines, reads the newest two lines with the bundled on-device model, and sends recognizable algebra to the local checker. A broken algebra step gets a subtle red oval around the newest line. An unreadable line gets no mark; the app must not guess or send handwriting to a network service.
+The bundled on-device model prewarms once the page is idle. After the writer pauses, the page groups the newest handwriting into lines, reads the newest two lines, and sends recognizable algebra to the local checker. A broken algebra step gets a subtle red oval around the newest line. An unreadable line gets no mark; the app must not guess or send handwriting to a network service.
 
 ## 7. The co-pilot
 

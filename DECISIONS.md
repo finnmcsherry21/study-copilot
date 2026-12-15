@@ -107,3 +107,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: The shell accepts pen pointers as ink, treats a wide touch as a palm, and uses narrow touches only for one-finger panning and two-finger zooming. The canvas owns live eraser preview and renders non-editable feedback marks supplied through its public control interface. The composition root coordinates recognition and checking; the shell does not import those modules.
 - Rationale: Finn needs to rest a hand on the iPad while writing, zoom into a calculation with fingers, and see the eraser before committing it. Keeping touch gestures separate from pen capture preserves palm rejection. A small canvas feedback interface lets the page show a local checker result without collapsing the shell/checker boundary.
 - Alternatives considered: Browser-native pinch zoom and text selection conflict with a full-screen ink canvas. Letting the shell import recognition or the checker would violate ADR-008. Apple Pencil's hardware side double-tap is available to native UIKit and SwiftUI apps but is not exposed to this Safari website; the native app can add it later without changing the ink data model.
+
+## ADR-014 — Prewarm local recognition without blocking ink
+
+- Date: 2026-12-15
+- Status: accepted
+- Decision: The recognition adapter exposes an optional `warm()` method that initializes its bundled local model after the page is idle. The composition root starts that work in the background and still catches recognition failures without blocking the notebook.
+- Rationale: CoMER needs model fetch/session setup before its first inference. Warming it early makes the first written pair of equations eligible for a real local check instead of silently failing or waiting behind setup, while the Pencil path remains independent and responsive.
+- Alternatives considered: Initializing synchronously before showing the page would delay writing. Sending math to a hosted service would violate the offline, key-free checker path. Assuming `recognize()` implicitly initializes the session proved too fragile for the browser prototype.

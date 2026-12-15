@@ -832,3 +832,21 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - A recognized pair of algebra lines is checked locally and a broken newest line gets a subtle red mark on the page.
   - The deployed iPad page works without an API key or a network math call after its local model is cached.
   - `npm test` passes.
+
+### SC-049 — Refine iPad notebook input and recognition reliability
+
+- Module: shell
+- Owner: codex
+- Status: done
+- Priority: P0
+- Type: ui
+- Points: 5
+- Depends: SC-001
+- Description: Correct the Pencil, zoom, eraser-preview, pen-size, undo-icon, and local-recognition issues Finn found in the live iPad prototype.
+- Files in scope: `src/shell/**`, `tests/shell/**`, `src/main.ts`, `index.html`, `src/recognition/**`, `tests/recognition/**`, `UI_SPEC.md`, `DECISIONS.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: This is a corrective user-observed regression pass. The page must favor dependable writing over clever gestures: a Pencil stroke is never blocked by touch handling, a palm cannot select the document, common finger contacts can pinch the page, and the local model is initialized before a math check. The shell may render feedback but must not import the recognizer or checker.
+- Acceptance criteria:
+  - The Undo glyph fits its button; pen width uses a slider; and a live eraser path is gray before the stroke is committed as removed.
+  - Two ordinary fingers zoom the page while a Pencil continues to draw reliably.
+  - The local CoMER engine is initialized before recognition and a recognized wrong algebra step reaches the checker.
+  - `npm run check` passes.

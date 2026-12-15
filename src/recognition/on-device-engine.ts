@@ -8,10 +8,17 @@ const modelRoot = `${import.meta.env.BASE_URL}models/comer`
 export function createOnDeviceRecognitionEngine(): RecognitionEngine {
   let enginePromise: Promise<RecognitionEngine> | undefined
 
+  const ensureEngine = () => {
+    enginePromise ??= loadEngine()
+    return enginePromise
+  }
+
   return {
+    warm() {
+      return ensureEngine().then(() => undefined)
+    },
     recognize(strokes) {
-      enginePromise ??= loadEngine()
-      return enginePromise.then((engine) => engine.recognize(strokes))
+      return ensureEngine().then((engine) => engine.recognize(strokes))
     },
   }
 }
@@ -25,6 +32,7 @@ async function loadEngine(): Promise<RecognitionEngine> {
     beamWidth: 2,
     executionProvider: 'wasm',
   })
+  await engine.init()
 
   return {
     async recognize(strokes: readonly InkStroke[]) {

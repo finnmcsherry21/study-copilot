@@ -17,9 +17,9 @@ This module turns completed ink strokes into a LaTeX math line. The shell captur
 ## Public interface
 
 - `recognizeMathLine(strokes, engine)` returns recognized LaTeX or a clear non-recognition result.
-- `createOnDeviceRecognitionEngine()` lazily loads the local browser engine.
+- `createOnDeviceRecognitionEngine()` creates the local browser engine; its optional `warm()` method starts model/session setup before the first equation needs a result.
 
-The first call downloads and caches local models. Recognition stays off the shell's immediate drawing path, so ink remains responsive.
+The page prewarms the model after initial idle time, then recognition stays off the shell's immediate drawing path so ink remains responsive. The first visit still downloads and caches local models.
 
 ## Model notice
 
