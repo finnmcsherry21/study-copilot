@@ -29,7 +29,7 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: shell
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Description: Draw pointer or touch strokes on the page so finished ink stays visible.
 - Files in scope: `src/shell/**`, `src/main.ts`, `index.html`, `tests/shell/**`, `DECISIONS.md`, `WORK_QUEUE.md`
 - Acceptance criteria:
@@ -328,8 +328,8 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-022 — Recognize handwriting as math
 
 - Module: recognition
-- Owner: unassigned
-- Status: queued
+- Owner: codex
+- Status: in-progress
 - Description: Turn pen strokes into a math line, after comparing free recognizers.
 - Files in scope: `src/recognition/**`, `tests/recognition/**`, `WORK_QUEUE.md`
 - Context: Depends on SC-001 for live ink. This folder accepts stroke points as input and does not edit the shell, `index.html`, or `src/main.ts`. `DECISIONS.md` is listed by SC-001, so this task must not edit it while that task is active. Compare free recognizers that can run in iPad Safari first, and record the choice in this folder's README using the ADR headings (date, status, decision, rationale, alternatives). Copy that entry into `DECISIONS.md` only after SC-001 no longer lists that file.
