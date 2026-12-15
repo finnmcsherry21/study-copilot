@@ -20,9 +20,11 @@
   },
   "dependencies": {
     "function-plot": "^1.26.1",
+    "ink-on": "^0.1.0",
     "katex": "^0.19.1",
     "mathjs": "^15.3.0",
     "nerdamer": "^2.1.0",
+    "onnxruntime-web": "^1.31.1",
     "perfect-freehand": "^1.2.3"
   },
   "devDependencies": {
