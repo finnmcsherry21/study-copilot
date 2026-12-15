@@ -83,3 +83,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: `src/shell` exposes `mountNotebookCanvas`, which mounts and manages the base canvas that captures and redraws handwritten ink. It sends completed strokes through the existing `AppShell.addStroke` interface. Future annotation and feature layers remain separate canvases or elements mounted by their own modules.
 - Rationale: The base canvas is a shell responsibility: it is where strokes start, and it must remain responsive on iPad Safari. A small, explicit mounting interface keeps DOM and pointer-event handling out of the composition root while preserving the existing module boundaries. It also lets a later integration task add overlays without giving the shell ownership of annotations, voice, checker, or model behavior.
 - Alternatives considered: Putting pointer and drawing logic in `src/main.ts` would make the composition root a feature module. Giving the annotation layer the ink canvas would blur ownership and invite cross-module imports. A monolithic canvas manager would make independently developed layers harder to test and evolve.
+
+## ADR-011 — On-device math recognition behind a local adapter
+
+- Date: 2026-12-14
+- Status: accepted
+- Decision: The browser prototype uses the Apache-licensed `ink-on` CoMER adapter with ONNX Runtime Web for first-pass handwriting-to-LaTeX recognition. Models are fetched from the same site, cached by the adapter, and run on the device. The shell supplies raw strokes through a small recognition boundary; it does not import the model or perform inference itself.
+- Rationale: The app needs a real iPad-browser prototype without exposing a paid OCR key or sending student handwriting to a server. The reference implementation supplies a browser-focused, WebAssembly fallback and compact model assets. Keeping it behind a local adapter lets a later production evaluation replace the model or move inference behind a service without changing the page or checker.
+- Alternatives considered: Apple PencilKit recognition is attractive and private but is not available to this web prototype. Mathpix is capable but cloud-priced and needs a token-issuing backend. A hand-written template recognizer would only demonstrate a tiny alphabet and would not meet the product goal.

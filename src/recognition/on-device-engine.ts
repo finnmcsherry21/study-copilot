@@ -1,0 +1,43 @@
+import type { InkStroke, RecognitionEngine } from './types'
+
+const modelRoot = '/models/comer'
+
+/** Lazily loads the browser-only engine so ink paint and Node tests stay fast. */
+export function createOnDeviceRecognitionEngine(): RecognitionEngine {
+  let enginePromise: Promise<RecognitionEngine> | undefined
+
+  return {
+    recognize(strokes) {
+      enginePromise ??= loadEngine()
+      return enginePromise.then((engine) => engine.recognize(strokes))
+    },
+  }
+}
+
+async function loadEngine(): Promise<RecognitionEngine> {
+  const { InferenceEngine, loadVocab, preprocessStrokes } = await import('ink-on/core')
+  const vocab = await loadVocab(`${modelRoot}/vocab.json`)
+  const engine = new InferenceEngine({
+    encoderUrl: `${modelRoot}/encoder_int8.onnx`,
+    decoderUrl: `${modelRoot}/decoder_int8.onnx`,
+    beamWidth: 2,
+    executionProvider: 'wasm',
+  })
+
+  return {
+    async recognize(strokes: readonly InkStroke[]) {
+      const startedAt = performance.now()
+      const result = await engine.recognize(
+        preprocessStrokes(
+          strokes.map((stroke) => ({
+            points: stroke.points.map(({ x, y }) => ({ x, y })),
+            lineWidth: stroke.width ?? 3,
+          })),
+        ),
+        vocab,
+        'auto',
+      )
+      return { latex: result.latex, elapsedMs: Math.round(performance.now() - startedAt) }
+    },
+  }
+}
