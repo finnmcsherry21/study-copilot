@@ -16,7 +16,7 @@ The bar is 44px tall. Each tool is a 32px target with an 18px glyph. The tools, 
 - Center: color, thickness.
 - Right: undo, co-pilot.
 
-One More (…) button sits at the far right for everything else. Notability moves leftover buttons into that overflow when the bar runs out of room. We keep More even on a wide screen so search, export, and settings never grow a second toolbar. Finger drawing and clear page live there now.
+One More (…) button sits at the far right for everything else. Notability moves leftover buttons into that overflow when the bar runs out of room. We keep More even on a wide screen so search, export, and settings never grow a second toolbar. Clear page lives there now.
 
 ## 3. The pen popover
 
@@ -26,18 +26,20 @@ Presets: black `#1c1915`, blue `#2457d6`, red `#d23b3b`, green `#1f7a4d`. Sizes:
 
 ## 4. Gestures
 
-- A pen pointer (`pointerType` `pen`) draws. A mouse draws, so a desktop can be tested.
-- Touch scrolls the page. Notability does the same once a pencil is connected: the finger scrolls, the pencil writes.
-- Palm rejection is pointer-type filtering. A touch does not draw. A touch wider than 40px does not draw even when finger drawing is on. Notability's palm detection is the same idea: the pencil and the palm are different.
-- Finger drawing is off until More says otherwise. Notability hides that switch in the note menu (disconnect the pencil). Ours is the same kind of fallback, for a student with no pencil.
-- A two-finger tap undoes. A three-finger tap redoes. That is Notability's default undo/redo gesture.
-- Pinch zoom is the GoodNotes gesture (spread to zoom, pinch to zoom out, one finger to pan). It is not built yet. One-finger touch already pans by scrolling.
+- A pen pointer (`pointerType` `pen`) writes. Touch and mouse never create ink.
+- The page disables browser text selection and touch callouts, so a resting hand cannot highlight the notebook while the Pencil writes.
+- A touch wider than 40px is treated as a palm and ignored. One narrow finger pans; two narrow fingers pinch between 0.75× and 3×.
+- The eraser button is the reliable Safari control. Browsers can honor a standard stylus eraser button when one is exposed. Apple's side double-tap is an iPadOS native-app interaction, not a Safari web event, so an exact hardware double-tap implementation waits for the native app.
 
 ## 5. Ink
 
-Strokes keep x, y, time, and pressure. Pressure of 0 or an unsupported reading is stored as 0.5. The stroke is a filled outline from perfect-freehand, redrawn at the device pixel ratio when the page resizes or rotates. Resize does not drop strokes. The eraser removes strokes it touches. Undo and redo walk that history.
+Strokes keep x, y, time, and pressure. Pressure of 0 or an unsupported reading is stored as 0.5. The stroke is a filled outline from perfect-freehand, redrawn at the device pixel ratio when the page resizes or rotates. Resize does not drop strokes. The eraser shows a circular target and previews the ink it will remove. Undo uses a familiar left-turn arrow and walks the history.
 
-## 6. The co-pilot
+## 6. Local error feedback
+
+After the writer pauses, the page groups the newest handwriting into lines, reads the newest two lines with the bundled on-device model, and sends recognizable algebra to the local checker. A broken algebra step gets a subtle red oval around the newest line. An unreadable line gets no mark; the app must not guess or send handwriting to a network service.
+
+## 7. The co-pilot
 
 The co-pilot is off by default. Turning it on slides a panel in from the right, over the page, and does not replace the page. The panel says the tutor is coming, shows one KaTeX sample, and offers math, writing, plotting, and coding. A sample plot loads only after the panel opens. Engineering, circuits, code review, block diagrams, and floor plans are named there as stretch goals. They are not tools on the bar.
 

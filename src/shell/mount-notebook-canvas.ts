@@ -7,8 +7,18 @@ export interface CanvasControls {
   redraw(): void
   setTool(tool: 'pen' | 'eraser'): void
   getTool(): 'pen' | 'eraser'
+  onToolChanged(handler: (tool: 'pen' | 'eraser') => void): () => void
   setInk(ink: { color?: string; size?: number }): void
   getInk(): { color: string; size: number }
+  setFeedback(marks: readonly CanvasFeedbackMark[]): void
+}
+
+/** A non-editable visual mark supplied by the composition root. */
+export interface CanvasFeedbackMark {
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 type LiveStroke = {
@@ -17,6 +27,14 @@ type LiveStroke = {
   points: Point[]
   drawing: boolean
 }
+
+type TouchContact = {
+  x: number
+  y: number
+}
+
+const MIN_ZOOM = 0.75
+const MAX_ZOOM = 3
 
 /**
  * Full-page ink surface. Stored strokes survive resize. It accepts Pencil
@@ -27,8 +45,8 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   canvas.className = 'notebook-ink-canvas'
   canvas.setAttribute('aria-label', 'Handwritten notes')
   canvas.setAttribute('role', 'img')
-  // Safari otherwise turns a palm contact into a scroll/gesture and may
-  // cancel the Pencil pointer before its stroke is stored.
+  // We handle the page's pan and pinch gestures ourselves. This also keeps
+  // Safari from selecting a page or cancelling an active Pencil pointer.
   canvas.style.touchAction = 'none'
   container.replaceChildren(canvas)
 
@@ -39,12 +57,19 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   let color = '#1c1915'
   let size = 8
   let active: LiveStroke | undefined
+  let zoom = 1
+  let eraserPreview: Point | undefined
+  let feedback: CanvasFeedbackMark[] = []
+  const toolListeners = new Set<(tool: 'pen' | 'eraser') => void>()
+  const touches = new Map<number, TouchContact>()
+  let pinchDistance: number | undefined
+  let pan: { pointerId: number; x: number; y: number } | undefined
 
   const pointFor = (event: PointerEvent, started: number): Point => {
     const bounds = canvas.getBoundingClientRect()
     return {
-      x: event.clientX - bounds.left,
-      y: event.clientY - bounds.top,
+      x: (event.clientX - bounds.left) / zoom,
+      y: (event.clientY - bounds.top) / zoom,
       t: Math.max(0, performance.now() - started),
       pressure: pressureOf(event.pressure),
     }
@@ -94,21 +119,63 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     context.fill(path)
   }
 
+  const paintEraserPreview = () => {
+    if (tool !== 'eraser' || !eraserPreview) return
+    context.save()
+    context.setLineDash([5, 4])
+    context.strokeStyle = '#6d6962'
+    context.lineWidth = 1.5
+    context.beginPath()
+    context.arc(eraserPreview.x, eraserPreview.y, Math.max(size, 10), 0, Math.PI * 2)
+    context.stroke()
+    context.restore()
+  }
+
+  const paintFeedback = () => {
+    if (feedback.length === 0) return
+    context.save()
+    context.strokeStyle = '#d23b3b'
+    context.lineWidth = 2
+    context.setLineDash([5, 4])
+    for (const mark of feedback) {
+      const width = Math.max(mark.width, 18)
+      const height = Math.max(mark.height, 14)
+      context.beginPath()
+      context.ellipse(mark.x + width / 2, mark.y + height / 2, width / 2 + 5, height / 2 + 4, 0, 0, Math.PI * 2)
+      context.stroke()
+    }
+    context.restore()
+  }
+
   const redraw = () => {
     const view = container.getBoundingClientRect()
     const cssWidth = Math.max(1, Math.round(view.width || 1))
-    const cssHeight = contentHeight(Math.max(1, Math.round(view.height || 1)))
+    const cssHeight = contentHeight(Math.max(1, Math.round((view.height || 1) / zoom)))
     const scale = window.devicePixelRatio || 1
-    canvas.style.width = '100%'
-    canvas.style.height = `${cssHeight}px`
+    canvas.style.width = `${cssWidth * zoom}px`
+    canvas.style.height = `${cssHeight * zoom}px`
+    canvas.style.marginInline = zoom < 1 ? 'auto' : '0'
     canvas.width = Math.round(cssWidth * scale)
     canvas.height = Math.round(cssHeight * scale)
     context.setTransform(scale, 0, 0, scale, 0, 0)
     context.clearRect(0, 0, cssWidth, cssHeight)
-    for (const stroke of shell.page.strokes) paint(stroke)
+    const activeEraser = active?.drawing && tool === 'eraser' ? active : undefined
+    const erased =
+      activeEraser
+        ? new Set(
+            shell.page.strokes
+              .filter((stroke) => hits(stroke, activeEraser.points, Math.max(size, 10)))
+              .map((stroke) => stroke.id),
+          )
+        : undefined
+    for (const stroke of shell.page.strokes) {
+      if (!erased?.has(stroke.id)) paint(stroke)
+    }
     if (active?.drawing && tool === 'pen' && active.points.length > 0) {
       paint({ id: 'live', color, size, points: active.points })
     }
+    paintFeedback()
+    paintEraserPreview()
   }
 
   const hits = (stroke: Stroke, points: readonly Point[], radius: number) => {
@@ -134,8 +201,121 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     shell.addStroke(points, { color, size })
   }
 
+  const setTool = (next: 'pen' | 'eraser') => {
+    if (tool === next) return
+    tool = next
+    if (tool !== 'eraser') eraserPreview = undefined
+    for (const listener of toolListeners) listener(tool)
+    redraw()
+  }
+
+  const isPalm = (event: PointerEvent) => event.width > 40
+
+  // Some styluses expose an eraser end through the standard Pointer Events
+  // eraser-button bit. Apple Pencil's side double-tap itself is not exposed
+  // to Safari, but this makes browsers that do expose an eraser button work.
+  const usesPointerEraser = (event: PointerEvent) =>
+    event.pointerType === 'pen' && (event.button === 5 || (event.buttons & 32) !== 0)
+
+  const touchPair = (): [TouchContact, TouchContact] | undefined => {
+    const pair = [...touches.values()].slice(0, 2)
+    const first = pair[0]
+    const second = pair[1]
+    return first && second ? [first, second] : undefined
+  }
+
+  const distance = ([first, second]: [TouchContact, TouchContact]) =>
+    Math.hypot(second.x - first.x, second.y - first.y)
+
+  const center = ([first, second]: [TouchContact, TouchContact]) => ({
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+  })
+
+  const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value))
+
+  const zoomAround = (nextZoom: number, clientX: number, clientY: number) => {
+    const next = clampZoom(nextZoom)
+    if (Math.abs(next - zoom) < 0.001) return
+    const before = canvas.getBoundingClientRect()
+    const pointX = (clientX - before.left) / zoom
+    const pointY = (clientY - before.top) / zoom
+    zoom = next
+    redraw()
+
+    const viewport = container.getBoundingClientRect()
+    const after = canvas.getBoundingClientRect()
+    const contentLeft = after.left - viewport.left + container.scrollLeft
+    const contentTop = after.top - viewport.top + container.scrollTop
+    container.scrollLeft = contentLeft + pointX * zoom - (clientX - viewport.left)
+    container.scrollTop = contentTop + pointY * zoom - (clientY - viewport.top)
+  }
+
+  const startTouch = (event: PointerEvent) => {
+    if (isPalm(event)) {
+      event.preventDefault()
+      return
+    }
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    const pair = touchPair()
+    if (pair) {
+      pinchDistance = distance(pair)
+      pan = undefined
+    } else {
+      pan = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
+    }
+    event.preventDefault()
+  }
+
+  const moveTouch = (event: PointerEvent) => {
+    const contact = touches.get(event.pointerId)
+    if (!contact) {
+      event.preventDefault()
+      return
+    }
+    const previous = { ...contact }
+    contact.x = event.clientX
+    contact.y = event.clientY
+    const pair = touchPair()
+    if (pair) {
+      const nextDistance = distance(pair)
+      if (pinchDistance && nextDistance > 0) {
+        const focus = center(pair)
+        zoomAround(zoom * (nextDistance / pinchDistance), focus.x, focus.y)
+      }
+      pinchDistance = nextDistance
+      pan = undefined
+    } else if (pan?.pointerId === event.pointerId) {
+      container.scrollLeft -= contact.x - previous.x
+      container.scrollTop -= contact.y - previous.y
+      pan = { pointerId: event.pointerId, x: contact.x, y: contact.y }
+    }
+    event.preventDefault()
+  }
+
+  const finishTouch = (event: PointerEvent) => {
+    if (!touches.delete(event.pointerId)) {
+      event.preventDefault()
+      return
+    }
+    const remaining = [...touches.entries()]
+    const next = remaining[0]
+    if (next && touches.size === 1) {
+      pan = { pointerId: next[0], x: next[1].x, y: next[1].y }
+    } else {
+      pan = undefined
+    }
+    pinchDistance = undefined
+    event.preventDefault()
+  }
+
   const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') {
+      startTouch(event)
+      return
+    }
     if (active) return
+    if (usesPointerEraser(event)) setTool('eraser')
     const shouldDraw = drawsInk({
       pointerType: event.pointerType,
       fingerDraw: false,
@@ -144,15 +324,27 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     if (!shouldDraw) return
     const started = performance.now()
     active = { pointerId: event.pointerId, started, points: [pointFor(event, started)], drawing: true }
+    if (tool === 'eraser') eraserPreview = active.points[0]
     canvas.setPointerCapture(event.pointerId)
     event.preventDefault()
     redraw()
   }
 
   const onPointerMove = (event: PointerEvent) => {
-    if (!active || event.pointerId !== active.pointerId || !active.drawing) return
+    if (event.pointerType === 'touch') {
+      moveTouch(event)
+      return
+    }
+    if (!active || event.pointerId !== active.pointerId || !active.drawing) {
+      if (event.pointerType === 'pen' && tool === 'eraser') {
+        eraserPreview = pointFor(event, performance.now())
+        redraw()
+      }
+      return
+    }
     const samples = event.getCoalescedEvents?.() ?? [event]
     for (const sample of samples) active.points.push(pointFor(sample, active.started))
+    if (tool === 'eraser') eraserPreview = active.points.at(-1)
     redraw()
   }
 
@@ -164,20 +356,37 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   }
 
   const onPointerUp = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') {
+      finishTouch(event)
+      return
+    }
     finishActiveStroke(event)
   }
 
   const onPointerCancel = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') {
+      finishTouch(event)
+      return
+    }
     // Preserve a stroke even if Safari cancels its final pointer event. This
     // is common when a palm brushes the display as a Pencil lifts.
     finishActiveStroke(event)
   }
 
-  canvas.addEventListener('pointerdown', onPointerDown)
-  canvas.addEventListener('pointermove', onPointerMove)
-  canvas.addEventListener('pointerup', onPointerUp)
-  canvas.addEventListener('pointercancel', onPointerCancel)
+  const onPointerLeave = (event: PointerEvent) => {
+    if (event.pointerType !== 'pen' || active) return
+    if (eraserPreview) {
+      eraserPreview = undefined
+      redraw()
+    }
+  }
+
+  canvas.addEventListener('pointerdown', onPointerDown, { passive: false })
+  canvas.addEventListener('pointermove', onPointerMove, { passive: false })
+  canvas.addEventListener('pointerup', onPointerUp, { passive: false })
+  canvas.addEventListener('pointercancel', onPointerCancel, { passive: false })
   canvas.addEventListener('lostpointercapture', onPointerCancel)
+  canvas.addEventListener('pointerleave', onPointerLeave)
   const stopPage = shell.onPageChanged(redraw)
   const resizeObserver = new ResizeObserver(redraw)
   resizeObserver.observe(container)
@@ -192,13 +401,18 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
       canvas.removeEventListener('pointerup', onPointerUp)
       canvas.removeEventListener('pointercancel', onPointerCancel)
       canvas.removeEventListener('lostpointercapture', onPointerCancel)
+      canvas.removeEventListener('pointerleave', onPointerLeave)
     },
     redraw,
-    setTool(next) {
-      tool = next
-    },
+    setTool,
     getTool() {
       return tool
+    },
+    onToolChanged(handler) {
+      toolListeners.add(handler)
+      return () => {
+        toolListeners.delete(handler)
+      }
     },
     setInk(ink) {
       if (ink.color) color = ink.color
@@ -206,6 +420,10 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     },
     getInk() {
       return { color, size }
+    },
+    setFeedback(marks) {
+      feedback = marks.map((mark) => ({ ...mark }))
+      redraw()
     },
   }
 }

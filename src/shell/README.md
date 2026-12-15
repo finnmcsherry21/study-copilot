@@ -11,6 +11,8 @@ Import from `src/shell` (this folder's `index.ts`).
 - `createShell(pageId?)` returns an `AppShell`
 - `mountNotebookCanvas(container, shell)` mounts the full-page ink canvas
 - `mountStudyPage(root, shell)` mounts that canvas plus the top bar and co-pilot panel
+- `CanvasControls.setFeedback(marks)` paints non-editable error marks supplied by the composition root
+- `CanvasControls.onToolChanged(handler)` keeps the visible pen/eraser control in sync with pointer input
 - `AppShell.page` is the current `NotebookPage`
 - `AppShell.addStroke(points, ink?)` stores one finished stroke and tells listeners
 - `AppShell.undo()`, `redo()`, `clear()`, and `removeStrokes(ids)` edit that ink
@@ -25,7 +27,7 @@ Unassigned. Product owner: Finn McSherry (@finnmcsherry21). Claim a shell task i
 
 ## Status
 
-The base ink canvas captures Pointer Events from an Apple Pencil/stylus only. Touch, palms, and mouse input never create or cancel ink. Finished strokes are filled outlines from perfect-freehand, redrawn after a resize at the device pixel ratio, and stored with pressure. Browser-only pixel drawing stays in `mount-notebook-canvas.ts`; the shell bookkeeping is covered by Node tests.
+The base ink canvas captures Pointer Events from an Apple Pencil/stylus only. Touch and mouse never create ink; narrow finger contacts pan and pinch the canvas while wide contacts are ignored as palms. Browser text selection is disabled on the notebook. The eraser shows a circular target and temporarily hides the strokes it will remove. Finished strokes are filled outlines from perfect-freehand, redrawn after a resize at the device pixel ratio, and stored with pressure. Browser-only pixel drawing stays in `mount-notebook-canvas.ts`; the shell bookkeeping is covered by Node tests.
 
 ## Must not touch
 

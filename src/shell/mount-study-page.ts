@@ -1,8 +1,13 @@
-import { mountNotebookCanvas, type CanvasControls } from './mount-notebook-canvas'
+import {
+  mountNotebookCanvas,
+  type CanvasControls,
+  type CanvasFeedbackMark,
+} from './mount-notebook-canvas'
 import type { AppShell } from './types'
 
 export interface StudyPage {
   destroy(): void
+  setFeedback(marks: readonly CanvasFeedbackMark[]): void
 }
 
 export interface StudyPageOptions {
@@ -34,7 +39,7 @@ const ICONS = {
   eraser: icon('<path d="M4 15.5l7.2-7.2a2 2 0 0 1 2.8 0l2.7 2.7a2 2 0 0 1 0 2.8L10.5 20H6.2L4 15.5z"/><path d="M8 20h12"/>'),
   color: icon('<circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/>'),
   thickness: icon('<path d="M5 7h14"/><path d="M5 12h14" stroke-width="2.6"/><path d="M5 17.5h14" stroke-width="3.4"/>'),
-  undo: icon('<path d="M8 8H4v4"/><path d="M4 8a8 8 0 1 1-1 5"/>'),
+  undo: icon('<path d="M10 6 4 12l6 6"/><path d="M5 12h8a6 6 0 1 1-4.2 10.2"/>'),
   tutor: icon('<path d="M6 16.5V8.8A6 6 0 0 1 18 8.8v7.7"/><path d="M6 16.5h12"/><path d="M9 16.5V19h6v-2.5"/>'),
   more: icon('<circle cx="6" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1" fill="currentColor" stroke="none"/>'),
 }
@@ -78,6 +83,7 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
   const colorButton = toolButton('Color', ICONS.color)
   const thickness = toolButton('Thickness', ICONS.thickness)
   const undo = toolButton('Undo', ICONS.undo)
+  undo.title = 'Undo last stroke'
   undo.className = 'tool-button tool-spacer'
   const copilot = toolButton('Co-pilot', ICONS.tutor)
   copilot.setAttribute('aria-pressed', 'false')
@@ -183,12 +189,16 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     hide(more)
   }
 
-  const selectTool = (next: 'pen' | 'eraser') => {
-    canvas.setTool(next)
+  const reflectTool = (next: 'pen' | 'eraser') => {
     pen.setAttribute('aria-pressed', next === 'pen' ? 'true' : 'false')
     eraser.setAttribute('aria-pressed', next === 'eraser' ? 'true' : 'false')
   }
-  selectTool('pen')
+  const stopToolSync = canvas.onToolChanged(reflectTool)
+  const selectTool = (next: 'pen' | 'eraser') => {
+    canvas.setTool(next)
+    reflectTool(next)
+  }
+  reflectTool(canvas.getTool())
   colorButton.style.color = canvas.getInk().color
 
   pen.addEventListener('click', () => {
@@ -245,8 +255,12 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
 
   return {
     destroy() {
+      stopToolSync()
       canvas.destroy()
       root.replaceChildren()
+    },
+    setFeedback(marks) {
+      canvas.setFeedback(marks)
     },
   }
 }

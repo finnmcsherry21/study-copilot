@@ -99,3 +99,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: A `Point` stores `pressure`. A missing, zero, or unsupported reading is saved as 0.5. The canvas fills a perfect-freehand outline instead of a hairline. `AppShell` can undo, redo, clear, and remove strokes. Finished ink also round-trips through the key `study-copilot.ink`. Resize and orientation redraw the stored strokes and do not drop them.
 - Rationale: The blank page has to feel like a notebook, and the later recognizer needs pressure and timing. perfect-freehand is small and MIT-licensed. Keeping the stroke list in the shell means the checker and the recognizer can read it without owning the canvas.
 - Alternatives considered: Leaving strokes as uniform polylines would ignore the pencil. A second canvas library such as tldraw was set aside because of its license. Saving ink only inside the problem store would couple the page to a module that does not know about strokes.
+
+## ADR-013 — Pencil writes while fingers move the notebook
+
+- Date: 2026-12-15
+- Status: accepted
+- Decision: The shell accepts pen pointers as ink, treats a wide touch as a palm, and uses narrow touches only for one-finger panning and two-finger zooming. The canvas owns live eraser preview and renders non-editable feedback marks supplied through its public control interface. The composition root coordinates recognition and checking; the shell does not import those modules.
+- Rationale: Finn needs to rest a hand on the iPad while writing, zoom into a calculation with fingers, and see the eraser before committing it. Keeping touch gestures separate from pen capture preserves palm rejection. A small canvas feedback interface lets the page show a local checker result without collapsing the shell/checker boundary.
+- Alternatives considered: Browser-native pinch zoom and text selection conflict with a full-screen ink canvas. Letting the shell import recognition or the checker would violate ADR-008. Apple Pencil's hardware side double-tap is available to native UIKit and SwiftUI apps but is not exposed to this Safari website; the native app can add it later without changing the ink data model.

@@ -12,10 +12,16 @@
         margin: 0;
         background: #fff;
         color: #1c1915;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
       }
 
       body {
         font-family: "Iowan Old Style", Palatino, Georgia, serif;
+        overflow: hidden;
+        overscroll-behavior: none;
       }
 
       button {
@@ -66,12 +72,15 @@
         min-height: 0;
         overflow: auto;
         background: #fff;
+        overscroll-behavior: contain;
+        touch-action: none;
       }
 
       .notebook-ink-canvas {
         display: block;
-        width: 100%;
         background: #fff;
+        -webkit-user-select: none;
+        user-select: none;
       }
 
       .tool-popover,

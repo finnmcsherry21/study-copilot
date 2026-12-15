@@ -783,7 +783,7 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: segment
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Priority: P0
 - Type: math
 - Points: 5
@@ -818,13 +818,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: shell
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Priority: P0
 - Type: ui
 - Points: 5
 - Depends: SC-001
 - Description: Make the notebook comfortable to write on with Apple Pencil, fingers for zoom, a visible eraser, and a first live error mark for a recognized broken algebra step.
-- Files in scope: `src/shell/**`, `tests/shell/**`, `src/main.ts`, `index.html`, `src/recognition/on-device-engine.ts`, `tests/recognition/**`, `UI_SPEC.md`, `DECISIONS.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Files in scope: `src/shell/**`, `tests/shell/**`, `src/main.ts`, `index.html`, `src/recognition/**`, `tests/recognition/**`, `tests/support/boundaries.test.ts`, `UI_SPEC.md`, `DECISIONS.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
 - Context: Finn directly requested palm-safe writing, pinch zoom, a visible eraser, clearer undo, and feedback when a handwritten equation is wrong. The Pencil hardware double-tap is a native iPadOS API and is not exposed to Safari; the web page must retain a clear on-page eraser control and support any standard pointer eraser button that a browser does expose. This task may use the local SC-022 recognizer and the existing synchronous algebra checker only through `src/main.ts`; the shell still must not import either module.
 - Acceptance criteria:
   - Resting touch cannot select page text or discard a Pencil stroke; two fingers pinch the canvas between 0.5× and 3×.

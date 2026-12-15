@@ -1,5 +1,14 @@
 import { browserStore } from './storage'
-import { createShell, loadInk, mountStudyPage, saveInk } from './shell'
+import { segmentInk } from './segment'
+import {
+  createShell,
+  loadInk,
+  mountStudyPage,
+  saveInk,
+  type AppShell,
+  type StudyPage,
+  type Stroke,
+} from './shell'
 
 const root = document.querySelector('#app')
 
@@ -29,14 +38,88 @@ if (root instanceof HTMLElement) {
     }
   }
   persist = true
+  const stopMathFeedback = installMathFeedback(shell, page)
 
   window.addEventListener(
     'pagehide',
     () => {
+      stopMathFeedback()
       page.destroy()
     },
     { once: true },
   )
+}
+
+/**
+ * Checks the newest two recognized handwriting lines after the writer pauses.
+ * The recognizer, parser, and checker all run in the browser; a recognition
+ * failure never blocks drawing or creates a false red mark.
+ */
+function installMathFeedback(shell: AppShell, page: StudyPage): () => void {
+  let timer: number | undefined
+  let generation = 0
+  let engine: import('./recognition').RecognitionEngine | undefined
+
+  const schedule = () => {
+    generation += 1
+    const requested = generation
+    page.setFeedback([])
+    if (timer !== undefined) window.clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      void checkNewestLines(requested)
+    }, 850)
+  }
+
+  const checkNewestLines = async (requested: number) => {
+    const strokes = shell.page.strokes
+    const lines = segmentInk(strokes)
+    const previous = lines.at(-2)
+    const current = lines.at(-1)
+    if (!previous || !current) return
+
+    const byId = new Map(strokes.map((stroke) => [stroke.id, stroke]))
+    const strokesFor = (ids: readonly string[]): Stroke[] =>
+      ids.flatMap((id) => {
+        const stroke = byId.get(id)
+        return stroke ? [stroke] : []
+      })
+
+    try {
+      const recognition = await import('./recognition')
+      const checker = await import('./checker')
+      engine ??= recognition.createOnDeviceRecognitionEngine()
+      // The small on-device inference engine is shared and may use one Web
+      // Assembly session, so recognize lines in order rather than racing two
+      // calls against the same model instance.
+      const before = await recognition.recognizeMathLine(strokesFor(previous.strokeIds), engine)
+      const after = await recognition.recognizeMathLine(strokesFor(current.strokeIds), engine)
+      if (requested !== generation || before.kind !== 'recognized' || after.kind !== 'recognized') return
+
+      const result = checker.checkAlgebraStep(
+        recognition.latexToCheckerText(before.latex),
+        recognition.latexToCheckerText(after.latex),
+      )
+      if (!result.ok && result.issues.some((issue) => issue.kind === 'algebra')) {
+        page.setFeedback([
+          {
+            x: current.x,
+            y: current.y,
+            width: current.width,
+            height: current.height,
+          },
+        ])
+      }
+    } catch {
+      // An unsupported model/browser should leave the notebook usable. No
+      // network fallback or guessed error mark is allowed here.
+    }
+  }
+
+  const stop = shell.onPageChanged(schedule)
+  return () => {
+    stop()
+    if (timer !== undefined) window.clearTimeout(timer)
+  }
 }
 
 function safeStore(): ReturnType<typeof browserStore> | undefined {
