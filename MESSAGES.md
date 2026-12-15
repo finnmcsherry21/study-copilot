@@ -7,6 +7,7 @@ Append-only. Newest lines go directly under the marker. Do not edit a line someo
 The type is `status`, `blocked`, `handoff`, or `nightly`. One `status` line per work session. Post `blocked` and `handoff` when they happen.
 
 <!-- messages:start -->
+2026-12-15 19:20 UTC | codex | status | SC-050 | Claimed the Pages artifact-visibility fix after two successful builds failed at the GitHub deployment handoff.
 2026-12-15 19:05 UTC | codex | status | SC-049 | Claimed a corrective pass for Finn's live iPad findings: reliable Pencil input and pinch, gray eraser preview, pen-size slider, unclipped undo, and initialized local recognition.
 2026-12-15 18:10 UTC | codex | status | SC-046 SC-048 | Claimed Finn's urgent iPad writing pass: palm-safe Pencil input, pinch zoom, visible eraser, clearer undo, and local handwriting-to-algebra feedback.
 2026-12-15 00:31 UTC | bob | status | SC-037 | Race, priorities, messages, nightly, rollback, the blank page, and the free stack are in one pull request.

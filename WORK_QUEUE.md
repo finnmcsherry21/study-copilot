@@ -850,3 +850,19 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - Two ordinary fingers zoom the page while a Pencil continues to draw reliably.
   - The local CoMER engine is initialized before recognition and a recognized wrong algebra step reaches the checker.
   - `npm run check` passes.
+
+### SC-050 — Wait for the Pages artifact before deploy
+
+- Module: infra
+- Owner: codex
+- Status: in-progress
+- Priority: P0
+- Type: infra
+- Points: 1
+- Description: Make the GitHub Pages workflow wait for its uploaded artifact to become visible before it asks Pages to deploy it.
+- Files in scope: `.github/workflows/pages.yml`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: The current workflow builds and uploads successfully but GitHub's deploy action intermittently sees zero artifacts immediately afterward. This blocks Finn from receiving merged prototype updates. Poll the Actions artifact API with the workflow token, then invoke the unchanged deployment action only after the named Pages artifact exists.
+- Acceptance criteria:
+  - The workflow grants only the read permission needed to query Actions artifacts.
+  - It polls for `github-pages` for a bounded time between upload and deploy.
+  - A successful run deploys the current `main` revision.

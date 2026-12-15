@@ -22,6 +22,7 @@ Open tasks, highest priority first, then higher weighted points, then lower ID. 
 |  | P0 | SC-038 | 15 | unassigned | queued | SC-001 | yes |
 |  | P0 | SC-025 | 9 | unassigned | queued | SC-023 SC-024 | no |
 |  | P0 | SC-047 | 9 | unassigned | queued | SC-046 SC-023 | no |
+|  | P0 | SC-050 | 3 | codex | in-progress | — | yes |
 |  | P1 | SC-028 | 6 | unassigned | queued | SC-016 | yes |
 |  | P3 | SC-026 | 2.5 | unassigned | queued | — | yes |
 |  | P3 | SC-032 | 2.5 | unassigned | queued | — | yes |
@@ -125,4 +126,5 @@ The nightly workflow is separate. It skips the install and the test suite when `
 | SC-047 | 3 | P0 | 3 | 9 | SC-046 SC-023 |
 | SC-048 | 5 | P0 | 3 | 15 | SC-001 |
 | SC-049 | 5 | P0 | 3 | 15 | SC-001 |
+| SC-050 | 1 | P0 | 3 | 3 | — |
 <!-- points:end -->
