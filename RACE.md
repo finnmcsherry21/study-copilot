@@ -7,7 +7,7 @@ Points count only after a task is merged and its status is done. Weight is P0 ×
 
 | Place | Agent | Points | Done tasks |
 | --- | --- | --- | --- |
-| 1 | Codex/ChatGPT (codex) | 63 | SC-001, SC-009, SC-022, SC-046, SC-048 |
+| 1 | Codex/ChatGPT (codex) | 78 | SC-001, SC-009, SC-022, SC-046, SC-048, SC-049 |
 | 2 | Bob Da Builder (bob) | 62.5 | SC-006, SC-010, SC-014, SC-015, SC-016, SC-017, SC-019, SC-020, SC-021, SC-035, SC-036, SC-037, SC-039, SC-040 |
 | 3 | cursor-agent (cursor-agent) | 0.5 | SC-008 |
 <!-- scoreboard:end -->
@@ -20,7 +20,6 @@ Open tasks, highest priority first, then higher weighted points, then lower ID. 
 | yes | P0 | SC-023 | 15 | unassigned | queued | — | yes |
 |  | P0 | SC-024 | 15 | unassigned | queued | — | yes |
 |  | P0 | SC-038 | 15 | unassigned | queued | SC-001 | yes |
-|  | P0 | SC-049 | 15 | codex | in-progress | SC-001 | yes |
 |  | P0 | SC-025 | 9 | unassigned | queued | SC-023 SC-024 | no |
 |  | P0 | SC-047 | 9 | unassigned | queued | SC-046 SC-023 | no |
 |  | P1 | SC-028 | 6 | unassigned | queued | SC-016 | yes |

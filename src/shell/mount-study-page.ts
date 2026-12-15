@@ -21,13 +21,6 @@ const COLORS = [
   { label: 'Green', value: '#1f7a4d' },
 ] as const
 
-const SIZES = [
-  { label: 'Thin', value: 4 },
-  { label: 'Medium', value: 8 },
-  { label: 'Thick', value: 14 },
-  { label: 'Heavy', value: 22 },
-] as const
-
 const SUBJECTS = ['Math', 'Writing', 'Plotting', 'Coding'] as const
 
 function icon(path: string): string {
@@ -39,7 +32,7 @@ const ICONS = {
   eraser: icon('<path d="M4 15.5l7.2-7.2a2 2 0 0 1 2.8 0l2.7 2.7a2 2 0 0 1 0 2.8L10.5 20H6.2L4 15.5z"/><path d="M8 20h12"/>'),
   color: icon('<circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/>'),
   thickness: icon('<path d="M5 7h14"/><path d="M5 12h14" stroke-width="2.6"/><path d="M5 17.5h14" stroke-width="3.4"/>'),
-  undo: icon('<path d="M10 6 4 12l6 6"/><path d="M5 12h8a6 6 0 1 1-4.2 10.2"/>'),
+  undo: icon('<path d="M9 7 4 12l5 5"/><path d="M5 12h7a5 5 0 1 1-4.3 7.5"/>'),
   tutor: icon('<path d="M6 16.5V8.8A6 6 0 0 1 18 8.8v7.7"/><path d="M6 16.5h12"/><path d="M9 16.5V19h6v-2.5"/>'),
   more: icon('<circle cx="6" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1" fill="currentColor" stroke="none"/>'),
 }
@@ -114,17 +107,20 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     colorRow.append(button)
   }
 
-  const sizeRow = document.createElement('div')
-  sizeRow.className = 'sizes'
-  for (const choice of SIZES) {
-    const button = toolButton(choice.label, choice.label)
-    button.className = 'size-choice'
-    button.addEventListener('click', () => {
-      canvas.setInk({ size: choice.value })
-      hide(popover)
-    })
-    sizeRow.append(button)
-  }
+  const sizeRow = document.createElement('label')
+  sizeRow.className = 'size-slider'
+  sizeRow.textContent = 'Thickness'
+  const sizeInput = document.createElement('input')
+  sizeInput.type = 'range'
+  sizeInput.min = '2'
+  sizeInput.max = '30'
+  sizeInput.step = '1'
+  sizeInput.value = String(canvas.getInk().size)
+  sizeInput.setAttribute('aria-label', 'Pen thickness')
+  sizeInput.addEventListener('input', () => {
+    canvas.setInk({ size: Number(sizeInput.value) })
+  })
+  sizeRow.append(sizeInput)
   popover.append(colorRow, sizeRow)
 
   const more = document.createElement('div')

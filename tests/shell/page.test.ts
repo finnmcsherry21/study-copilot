@@ -133,7 +133,7 @@ function createElement(tag: string): El {
 }
 
 describe('study page', () => {
-  it('mounts a blank canvas and the six tools, with no text inputs', () => {
+  it('mounts a blank canvas, six tools, and a pen-thickness slider', () => {
     const previousDocument = globalThis.document
     const previousWindow = globalThis.window
     const previousObserver = globalThis.ResizeObserver
@@ -155,18 +155,21 @@ describe('study page', () => {
         .map((button) => button.getAttribute('aria-label'))
       expect(labels).toEqual(['Pen', 'Eraser', 'Color', 'Thickness', 'Undo', 'Co-pilot', 'More'])
       expect(root.querySelector('canvas')?.className).toBe('notebook-ink-canvas')
-      expect(root.querySelectorAll('input, textarea')).toEqual([])
+      const sliders = root.querySelectorAll('input')
+      expect(sliders).toHaveLength(1)
+      expect(sliders[0]?.type).toBe('range')
+      expect(root.querySelectorAll('textarea')).toEqual([])
       expect(root.querySelector('.tutor-panel')?.hasAttribute('hidden')).toBe(true)
 
       root.querySelector('[aria-label="Pen"]')?.click()
       expect(root.querySelector('.tool-popover')?.hasAttribute('hidden')).toBe(false)
-      expect(root.querySelectorAll('input, textarea')).toEqual([])
+      expect(root.querySelectorAll('textarea')).toEqual([])
 
       root.querySelector('[aria-label="Co-pilot"]')?.click()
       const panel = root.querySelector('.tutor-panel')
       expect(panel?.hasAttribute('hidden')).toBe(false)
       expect(panel?.getAttribute('aria-label')).toBe('Co-pilot')
-      expect(root.querySelectorAll('input, textarea, select')).toEqual([])
+      expect(root.querySelectorAll('textarea, select')).toEqual([])
     } finally {
       globalThis.document = previousDocument
       globalThis.window = previousWindow

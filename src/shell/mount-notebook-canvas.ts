@@ -119,6 +119,16 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     context.fill(path)
   }
 
+  const paintFaded = (stroke: Stroke) => {
+    const path = pathFor(stroke)
+    if (!path) return
+    context.save()
+    context.globalAlpha = 0.55
+    context.fillStyle = '#9b9892'
+    context.fill(path)
+    context.restore()
+  }
+
   const paintEraserPreview = () => {
     if (tool !== 'eraser' || !eraserPreview) return
     context.save()
@@ -169,7 +179,8 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
           )
         : undefined
     for (const stroke of shell.page.strokes) {
-      if (!erased?.has(stroke.id)) paint(stroke)
+      if (erased?.has(stroke.id)) paintFaded(stroke)
+      else paint(stroke)
     }
     if (active?.drawing && tool === 'pen' && active.points.length > 0) {
       paint({ id: 'live', color, size, points: active.points })
@@ -209,7 +220,9 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     redraw()
   }
 
-  const isPalm = (event: PointerEvent) => event.width > 40
+  // Safari reports an ordinary finger contact wider than the old 40px cutoff
+  // on some iPads. Keep gesture contacts generous; a true palm is much wider.
+  const isPalm = (event: PointerEvent) => event.width > 80
 
   // Some styluses expose an eraser end through the standard Pointer Events
   // eraser-button bit. Apple Pencil's side double-tap itself is not exposed
@@ -252,7 +265,7 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   }
 
   const startTouch = (event: PointerEvent) => {
-    if (isPalm(event)) {
+    if (active || isPalm(event)) {
       event.preventDefault()
       return
     }
@@ -268,6 +281,10 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   }
 
   const moveTouch = (event: PointerEvent) => {
+    if (active) {
+      event.preventDefault()
+      return
+    }
     const contact = touches.get(event.pointerId)
     if (!contact) {
       event.preventDefault()
@@ -315,6 +332,11 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
       return
     }
     if (active) return
+    // While a Pencil writes, hand contacts are never allowed to pan or zoom
+    // the page underneath its live stroke.
+    touches.clear()
+    pinchDistance = undefined
+    pan = undefined
     if (usesPointerEraser(event)) setTool('eraser')
     const shouldDraw = drawsInk({
       pointerType: event.pointerType,
@@ -415,8 +437,16 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
       }
     },
     setInk(ink) {
-      if (ink.color) color = ink.color
-      if (typeof ink.size === 'number' && ink.size > 0) size = ink.size
+      let changed = false
+      if (ink.color && ink.color !== color) {
+        color = ink.color
+        changed = true
+      }
+      if (typeof ink.size === 'number' && ink.size > 0 && ink.size !== size) {
+        size = ink.size
+        changed = true
+      }
+      if (changed) redraw()
     },
     getInk() {
       return { color, size }
