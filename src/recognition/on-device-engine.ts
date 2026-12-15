@@ -1,6 +1,8 @@
 import type { InkStroke, RecognitionEngine } from './types'
 
-const modelRoot = '/models/comer'
+// Vite serves this app under /study-copilot/ on GitHub Pages. A root-relative
+// URL would fetch from /models instead of this app's bundled model files.
+const modelRoot = `${import.meta.env.BASE_URL}models/comer`
 
 /** Lazily loads the browser-only engine so ink paint and Node tests stay fast. */
 export function createOnDeviceRecognitionEngine(): RecognitionEngine {

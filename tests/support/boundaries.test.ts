@@ -10,8 +10,10 @@ const modules = [
   'settings',
   'api',
   'checker',
+  'recognition',
   'storage',
   'render',
+  'segment',
   'plot',
   'math-engine',
 ]
@@ -42,6 +44,7 @@ function specifiers(source: string): string[] {
 
 function allowedPackage(moduleName: string, specifier: string): boolean {
   if (moduleName === 'checker' && specifier === 'mathjs') return true
+  if (moduleName === 'recognition' && specifier === 'ink-on/core') return true
   if (moduleName === 'shell' && specifier === 'perfect-freehand') return true
   if (moduleName === 'render' && (specifier === 'katex' || specifier.startsWith('katex/'))) return true
   if (moduleName === 'plot' && specifier === 'function-plot') return true
