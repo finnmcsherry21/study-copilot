@@ -121,6 +121,14 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     context.fill(path)
   }
 
+  // The stored page is already on the bitmap while a Pencil writes. Painting
+  // just this growing outline avoids replaying every prior stroke on each
+  // pointer sample, which is the dominant source of pen latency on long pages.
+  const paintLiveInk = () => {
+    if (!active?.drawing || tool !== 'pen' || active.points.length === 0) return
+    paint({ id: 'live', color, size, points: active.points })
+  }
+
   const paintFaded = (stroke: Stroke) => {
     const path = pathFor(stroke)
     if (!path) return
@@ -378,7 +386,8 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     if (tool === 'eraser') eraserPreview = active.points[0]
     canvas.setPointerCapture(event.pointerId)
     event.preventDefault()
-    redraw()
+    if (tool === 'eraser') redraw()
+    else paintLiveInk()
   }
 
   const onPointerMove = (event: PointerEvent) => {
@@ -395,8 +404,12 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     }
     const samples = event.getCoalescedEvents?.() ?? [event]
     for (const sample of samples) active.points.push(pointFor(sample, active.started))
-    if (tool === 'eraser') eraserPreview = active.points.at(-1)
-    redraw()
+    if (tool === 'eraser') {
+      eraserPreview = active.points.at(-1)
+      redraw()
+      return
+    }
+    paintLiveInk()
   }
 
   const finishActiveStroke = (pointerId: number) => {
