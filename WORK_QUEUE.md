@@ -890,12 +890,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: shell
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Priority: P0
 - Type: ui
 - Points: 3
 - Depends: SC-051
 - Description: Defer browser-storage writes until writing pauses, so page persistence cannot delay the next Pencil stroke.
+- Note: Deferred persistence, page-close flush, writing-path benchmark record, and focused interaction tests completed.
 - Files in scope: `src/main.ts`, `src/shell/**`, `tests/shell/**`, `docs/WRITE_LATENCY.md`, `DECISIONS.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
 - Context: A finished Pencil stroke currently causes immediate localStorage serialization of the complete page. That work grows with every stroke and can run before the next letter. Keep the stroke path in memory, schedule one durable save after a quiet period, flush before the page closes, and record repeatable synthetic interaction measurements without claiming they are physical iPad results.
 - Acceptance criteria:

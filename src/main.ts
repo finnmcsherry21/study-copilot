@@ -2,6 +2,7 @@ import { browserStore } from './storage'
 import { segmentInk } from './segment'
 import {
   createShell,
+  createDeferredSaver,
   loadInk,
   mountStudyPage,
   saveInk,
@@ -24,13 +25,17 @@ if (root instanceof HTMLElement) {
 
   const store = safeStore()
   let persist = false
+  const saver = store
+    ? createDeferredSaver<readonly Stroke[]>((strokes) => {
+        try {
+          saveInk(store, strokes)
+        } catch {
+          // A full or blocked store should not stop drawing.
+        }
+      })
+    : undefined
   shell.onPageChanged(() => {
-    if (!persist || !store) return
-    try {
-      saveInk(store, shell.page.strokes)
-    } catch {
-      // A full or blocked store should not stop drawing.
-    }
+    if (persist) saver?.request(shell.page.strokes)
   })
   if (store) {
     for (const stroke of loadInk(store)) {
@@ -45,6 +50,7 @@ if (root instanceof HTMLElement) {
     'pagehide',
     () => {
       mathFeedback.stop()
+      saver?.flush()
       page.destroy()
     },
     { once: true },

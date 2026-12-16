@@ -1,4 +1,6 @@
 export { createShell } from './create-shell'
+export { createDeferredSaver } from './deferred-save'
+export type { DeferredSaver } from './deferred-save'
 export { INK_STORAGE_KEY, loadInk, saveInk } from './ink-store'
 export type { InkStore } from './ink-store'
 export { mountNotebookCanvas } from './mount-notebook-canvas'
