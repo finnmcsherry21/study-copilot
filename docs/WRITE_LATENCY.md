@@ -1,0 +1,16 @@
+# Writing-path measurements
+
+This record separates a repeatable browser interaction test from physical iPad timing. It never labels desktop test data as Apple Pencil latency.
+
+```mermaid
+xychart-beta
+  title "Input-path storage writes per three rapid strokes"
+  x-axis ["SC-051", "SC-052"]
+  y-axis "writes before the next stroke" 0 --> 3
+  bar [3, 0]
+```
+
+- **SC-051:** the page serialized its saved ink after each finished stroke.
+- **SC-052:** persistence is coalesced for 500 ms after writing pauses; the page-close event flushes the newest ink.
+
+The automated interaction test confirms that three immediate finished strokes cause zero synchronous storage writes and one later durable save. Physical iPad Pencil-to-paint timing must be captured on the target iPad before claiming a millisecond result.
