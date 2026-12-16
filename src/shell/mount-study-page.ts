@@ -8,10 +8,17 @@ import type { AppShell } from './types'
 export interface StudyPage {
   destroy(): void
   setFeedback(marks: readonly CanvasFeedbackMark[]): void
+  setMathStatus(status: MathCheckStatus): void
 }
 
 export interface StudyPageOptions {
-  onTutorOpen?: (panel: HTMLElement) => void
+  onMathCheck?: () => void
+}
+
+/** The visible state of the local checker. It never contains an AI guess. */
+export interface MathCheckStatus {
+  state: 'ready' | 'checking' | 'needs-ink' | 'unreadable' | 'correct' | 'broken' | 'unavailable'
+  message: string
 }
 
 const COLORS = [
@@ -144,15 +151,22 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
 
   const heading = document.createElement('p')
   heading.className = 'tutor-title'
-  heading.textContent = 'The tutor is coming.'
+  heading.textContent = 'Math Check'
   const detail = document.createElement('p')
   detail.className = 'tutor-copy'
   detail.textContent =
-    'It will read this page and write the next step beside your ink. It stays off until you turn it on.'
+    'Write two algebra lines, then check them locally. Your handwriting stays on this device.'
+  const checkMath = document.createElement('button')
+  checkMath.type = 'button'
+  checkMath.className = 'math-check-button'
+  checkMath.textContent = 'Check latest math'
+  checkMath.setAttribute('aria-label', 'Check latest math')
+  const mathStatus = document.createElement('p')
+  mathStatus.className = 'math-check-status'
+  mathStatus.dataset.state = 'ready'
+  mathStatus.textContent = 'Ready when you have written two equation lines.'
   const math = document.createElement('div')
   math.className = 'tutor-math'
-  const plot = document.createElement('div')
-  plot.className = 'tutor-plot'
   const subjectLabel = document.createElement('p')
   subjectLabel.className = 'tutor-copy'
   subjectLabel.textContent = 'Subject'
@@ -175,7 +189,7 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
   stretch.className = 'tutor-copy'
   stretch.textContent =
     'Stretch goals: engineering free-body diagrams, circuits, code review, block diagrams, and floor plans.'
-  panel.append(heading, detail, math, plot, subjectLabel, subjects, stretch)
+  panel.append(heading, detail, checkMath, mathStatus, math, subjectLabel, subjects, stretch)
 
   page.append(bar, scroller, popover, more, panel)
   root.replaceChildren(page)
@@ -225,16 +239,15 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     closeMenus()
   })
 
-  let tutorOpened = false
+  checkMath.addEventListener('click', () => {
+    options.onMathCheck?.()
+  })
+
   copilot.addEventListener('click', () => {
     if (isHidden(panel)) {
       show(panel)
       copilot.setAttribute('aria-pressed', 'true')
       closeMenus()
-      if (!tutorOpened) {
-        tutorOpened = true
-        options.onTutorOpen?.(panel)
-      }
       return
     }
     hide(panel)
@@ -257,6 +270,10 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     },
     setFeedback(marks) {
       canvas.setFeedback(marks)
+    },
+    setMathStatus(status) {
+      mathStatus.dataset.state = status.state
+      mathStatus.textContent = status.message
     },
   }
 }

@@ -37,11 +37,11 @@ Strokes keep x, y, time, and pressure. Pressure of 0 or an unsupported reading i
 
 ## 6. Local error feedback
 
-The bundled on-device model prewarms once the page is idle. After the writer pauses, the page groups the newest handwriting into lines, reads the newest two lines, and sends recognizable algebra to the local checker. A broken algebra step gets a subtle red oval around the newest line. An unreadable line gets no mark; the app must not guess or send handwriting to a network service.
+After the writer pauses, the page groups the newest handwriting into lines, reads the newest two lines, and sends recognizable algebra to the local checker. Opening the co-pilot gives the student a **Check latest math** button and a plain result: writing needed, reading, unreadable, consistent, or a broken lower line. A broken algebra step gets a subtle red oval around the newest line. An unreadable line gets no mark; the app must not guess or send handwriting to a network service.
 
 ## 7. The co-pilot
 
-The co-pilot is off by default. Turning it on slides a panel in from the right, over the page, and does not replace the page. The panel says the tutor is coming, shows one KaTeX sample, and offers math, writing, plotting, and coding. A sample plot loads only after the panel opens. Engineering, circuits, code review, block diagrams, and floor plans are named there as stretch goals. They are not tools on the bar.
+The co-pilot is off by default. Turning it on slides a panel in from the right, over the page, and does not replace the page. Its first job is an actionable local Math Check, not a promise that a tutor will arrive later. It offers math, writing, plotting, and coding subject modes; the latter three remain future directions. Engineering, circuits, code review, block diagrams, and floor plans are named there as stretch goals. They are not tools on the bar.
 
 ## Sources
 

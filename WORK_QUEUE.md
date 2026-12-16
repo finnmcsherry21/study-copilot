@@ -871,13 +871,14 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: shell
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Priority: P0
 - Type: ui
 - Points: 5
 - Depends: SC-001, SC-022, SC-046
 - Description: Stop a finished Pencil stroke from delaying the next one, and replace the placeholder co-pilot copy with a real, visible local math-check result.
-- Files in scope: `src/shell/**`, `tests/shell/**`, `src/math-feedback.ts`, `tests/math-feedback.test.ts`, `src/main.ts`, `index.html`, `UI_SPEC.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Note: Frame-coalesced ink rendering, lost-terminal-event recovery, visible Math Check states, and rapid-pointer interaction tests completed.
+- Files in scope: `src/shell/**`, `tests/shell/**`, `src/main.ts`, `index.html`, `UI_SPEC.md`, `DECISIONS.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
 - Context: Finn observed that a user cannot reliably write consecutive letters and that tapping the bell only reports that a tutor is coming. The canvas must render at display-frame cadence rather than reallocate its bitmap for every pointer movement, recover from a missing Pencil end event, and make the math checker state explicit: checking, insufficient ink, unreadable ink, correct step, or broken step. Recognition remains local and must never block or cancel handwriting.
 - Acceptance criteria:
   - Rapid, back-to-back Pencil pointer sequences each become a stored stroke in an interaction-level test, including a recovery case where a prior Pencil end event is missing.
