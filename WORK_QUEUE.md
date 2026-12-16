@@ -885,3 +885,21 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - The co-pilot gives a user-visible result when they request a math check; a broken recognized pair marks the newer line and reports the problem instead of showing placeholder copy.
   - A check with fewer than two lines or unreadable handwriting explains what to do next rather than pretending it worked.
   - `npm run check` passes and the deployed iPad page shows the change.
+
+### SC-052 — Keep saving off the Pencil input path
+
+- Module: shell
+- Owner: codex
+- Status: in-progress
+- Priority: P0
+- Type: ui
+- Points: 3
+- Depends: SC-051
+- Description: Defer browser-storage writes until writing pauses, so page persistence cannot delay the next Pencil stroke.
+- Files in scope: `src/main.ts`, `src/shell/**`, `tests/shell/**`, `docs/WRITE_LATENCY.md`, `DECISIONS.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: A finished Pencil stroke currently causes immediate localStorage serialization of the complete page. That work grows with every stroke and can run before the next letter. Keep the stroke path in memory, schedule one durable save after a quiet period, flush before the page closes, and record repeatable synthetic interaction measurements without claiming they are physical iPad results.
+- Acceptance criteria:
+  - Consecutive finished strokes do not synchronously call the storage writer for each one; one delayed save contains the latest page.
+  - A page-close flush keeps the newest stroke.
+  - A writing-interaction test and a performance record are included.
+  - `npm run check` passes.
