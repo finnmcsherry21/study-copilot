@@ -904,3 +904,21 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - A page-close flush keeps the newest stroke.
   - A writing-interaction test and a performance record are included.
   - `npm run check` passes.
+
+### SC-053 — Paint live Pencil ink without replaying the page
+
+- Module: shell
+- Owner: codex
+- Status: in-progress
+- Priority: P0
+- Type: ui
+- Points: 5
+- Depends: SC-052
+- Description: Paint only the active Pencil stroke while writing, then redraw stored ink after the stroke ends.
+- Files in scope: `src/shell/**`, `tests/shell/**`, `docs/WRITE_LATENCY.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: Replaying every stored stroke on every Pencil move causes writing cost to grow with the page. The live pen path may paint its own ink directly; eraser preview and completed changes still use the normal frame redraw.
+- Acceptance criteria:
+  - Pen moves do not request a full-page redraw while the Pencil remains down.
+  - Pen-up redraws committed ink; eraser preview remains correct.
+  - An interaction test protects the live-ink fast path.
+  - `npm run check` passes.
