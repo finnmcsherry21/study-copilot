@@ -115,3 +115,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: The recognition adapter exposes an optional `warm()` method that initializes its bundled local model after the page is idle. The composition root starts that work in the background and still catches recognition failures without blocking the notebook.
 - Rationale: CoMER needs model fetch/session setup before its first inference. Warming it early makes the first written pair of equations eligible for a real local check instead of silently failing or waiting behind setup, while the Pencil path remains independent and responsive.
 - Alternatives considered: Initializing synchronously before showing the page would delay writing. Sending math to a hosted service would violate the offline, key-free checker path. Assuming `recognize()` implicitly initializes the session proved too fragile for the browser prototype.
+
+## ADR-015 — Prioritize uninterrupted Pencil input and visible check state
+
+- Date: 2026-12-15
+- Status: accepted
+- Decision: The shell coalesces canvas repaints to display frames and only reallocates its bitmap after a real size change. A new Pencil contact commits a stale active stroke if Safari lost its terminal event. The co-pilot exposes a local **Check latest math** action and its exact state (needs ink, reading, unreadable, correct, broken, or unavailable); it never shows a placeholder as though checking had occurred.
+- Rationale: The writing surface is the product's first responsibility. Rebuilding a high-resolution canvas for every Pencil sample can make a student wait before beginning the next letter. A clear visible check state gives useful feedback even when handwritten recognition cannot read the current ink, without sending notes to a service or fabricating an answer.
+- Alternatives considered: Keeping the placeholder tutor copy hid the difference between a feature that was planned and a feature that actually ran. Running recognition synchronously before accepting the next pointer contact risks the exact iPad interruption Finn reported. A hosted OCR fallback would add a key, a network dependency, and a privacy change to the core notebook path.

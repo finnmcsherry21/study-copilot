@@ -60,6 +60,8 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   let zoom = 1
   let eraserPreview: Point | undefined
   let feedback: CanvasFeedbackMark[] = []
+  let frame: number | undefined
+  let destroyed = false
   const toolListeners = new Set<(tool: 'pen' | 'eraser') => void>()
   const touches = new Map<number, TouchContact>()
   let pinchDistance: number | undefined
@@ -157,16 +159,27 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     context.restore()
   }
 
-  const redraw = () => {
+  /**
+   * Repaints the bitmap at most once per display frame. Reallocating a retina
+   * canvas for every Pencil sample is expensive enough to make the next
+   * letter feel blocked, especially after a page has several strokes.
+   */
+  const redrawNow = () => {
     const view = container.getBoundingClientRect()
     const cssWidth = Math.max(1, Math.round(view.width || 1))
     const cssHeight = contentHeight(Math.max(1, Math.round((view.height || 1) / zoom)))
     const scale = window.devicePixelRatio || 1
-    canvas.style.width = `${cssWidth * zoom}px`
-    canvas.style.height = `${cssHeight * zoom}px`
+    const displayWidth = `${cssWidth * zoom}px`
+    const displayHeight = `${cssHeight * zoom}px`
+    if (canvas.style.width !== displayWidth) canvas.style.width = displayWidth
+    if (canvas.style.height !== displayHeight) canvas.style.height = displayHeight
     canvas.style.marginInline = zoom < 1 ? 'auto' : '0'
-    canvas.width = Math.round(cssWidth * scale)
-    canvas.height = Math.round(cssHeight * scale)
+    const bitmapWidth = Math.round(cssWidth * scale)
+    const bitmapHeight = Math.round(cssHeight * scale)
+    // Assigning width or height clears and reallocates the whole canvas.
+    // Do that only when its dimensions actually changed.
+    if (canvas.width !== bitmapWidth) canvas.width = bitmapWidth
+    if (canvas.height !== bitmapHeight) canvas.height = bitmapHeight
     context.setTransform(scale, 0, 0, scale, 0, 0)
     context.clearRect(0, 0, cssWidth, cssHeight)
     const activeEraser = active?.drawing && tool === 'eraser' ? active : undefined
@@ -187,6 +200,18 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     }
     paintFeedback()
     paintEraserPreview()
+  }
+
+  const redraw = () => {
+    if (destroyed || frame !== undefined) return
+    if (typeof window.requestAnimationFrame !== 'function') {
+      redrawNow()
+      return
+    }
+    frame = window.requestAnimationFrame(() => {
+      frame = undefined
+      if (!destroyed) redrawNow()
+    })
   }
 
   const hits = (stroke: Stroke, points: readonly Point[], radius: number) => {
@@ -254,7 +279,7 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     const pointX = (clientX - before.left) / zoom
     const pointY = (clientY - before.top) / zoom
     zoom = next
-    redraw()
+    redrawNow()
 
     const viewport = container.getBoundingClientRect()
     const after = canvas.getBoundingClientRect()
@@ -331,7 +356,11 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
       startTouch(event)
       return
     }
-    if (active) return
+    if (event.pointerType !== 'pen') return
+    // iPad Safari occasionally loses an end event when a hand touches the
+    // display during a lift. Commit that old stroke before accepting the new
+    // Pencil contact; never make the writer wait for a timeout.
+    if (active) finishActiveStroke(active.pointerId)
     // While a Pencil writes, hand contacts are never allowed to pan or zoom
     // the page underneath its live stroke.
     touches.clear()
@@ -370,10 +399,13 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     redraw()
   }
 
-  const finishActiveStroke = (event: PointerEvent) => {
-    if (active?.pointerId !== event.pointerId) return
-    if (active.drawing) commit(active.points)
+  const finishActiveStroke = (pointerId: number) => {
+    if (active?.pointerId !== pointerId) return
+    const finished = active
+    // Unlock the next Pencil contact before notifying storage, recognition,
+    // or redraw listeners. Those listeners must never hold the input lock.
     active = undefined
+    if (finished.drawing) commit(finished.points)
     redraw()
   }
 
@@ -382,7 +414,7 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
       finishTouch(event)
       return
     }
-    finishActiveStroke(event)
+    finishActiveStroke(event.pointerId)
   }
 
   const onPointerCancel = (event: PointerEvent) => {
@@ -392,7 +424,7 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     }
     // Preserve a stroke even if Safari cancels its final pointer event. This
     // is common when a palm brushes the display as a Pencil lifts.
-    finishActiveStroke(event)
+    finishActiveStroke(event.pointerId)
   }
 
   const onPointerLeave = (event: PointerEvent) => {
@@ -409,21 +441,39 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   canvas.addEventListener('pointercancel', onPointerCancel, { passive: false })
   canvas.addEventListener('lostpointercapture', onPointerCancel)
   canvas.addEventListener('pointerleave', onPointerLeave)
+  // Capture normally delivers these terminal events to the canvas. Keep a
+  // window-level fallback for the Safari cases where it does not.
+  const onWindowPointerEnd = (event: PointerEvent) => {
+    if (event.pointerType === 'pen') finishActiveStroke(event.pointerId)
+  }
+  const hasWindowEvents = typeof window.addEventListener === 'function'
+  if (hasWindowEvents) {
+    window.addEventListener('pointerup', onWindowPointerEnd, true)
+    window.addEventListener('pointercancel', onWindowPointerEnd, true)
+  }
   const stopPage = shell.onPageChanged(redraw)
   const resizeObserver = new ResizeObserver(redraw)
   resizeObserver.observe(container)
-  redraw()
+  redrawNow()
 
   return {
     destroy() {
+      destroyed = true
       stopPage()
       resizeObserver.disconnect()
+      if (frame !== undefined && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(frame)
+      }
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerup', onPointerUp)
       canvas.removeEventListener('pointercancel', onPointerCancel)
       canvas.removeEventListener('lostpointercapture', onPointerCancel)
       canvas.removeEventListener('pointerleave', onPointerLeave)
+      if (hasWindowEvents) {
+        window.removeEventListener('pointerup', onWindowPointerEnd, true)
+        window.removeEventListener('pointercancel', onWindowPointerEnd, true)
+      }
     },
     redraw,
     setTool,

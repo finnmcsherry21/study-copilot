@@ -149,7 +149,12 @@ describe('study page', () => {
 
     try {
       const root = createElement('main')
-      mountStudyPage(root as unknown as HTMLElement, createShell())
+      let checks = 0
+      const page = mountStudyPage(root as unknown as HTMLElement, createShell(), {
+        onMathCheck() {
+          checks += 1
+        },
+      })
       const labels = root
         .querySelectorAll('[role="toolbar"] button')
         .map((button) => button.getAttribute('aria-label'))
@@ -169,6 +174,11 @@ describe('study page', () => {
       const panel = root.querySelector('.tutor-panel')
       expect(panel?.hasAttribute('hidden')).toBe(false)
       expect(panel?.getAttribute('aria-label')).toBe('Co-pilot')
+      expect(root.querySelector('.tutor-title')?.textContent).toBe('Math Check')
+      root.querySelector('.math-check-button')?.click()
+      expect(checks).toBe(1)
+      page.setMathStatus({ state: 'broken', message: 'The lower line is incorrect.' })
+      expect(root.querySelector('.math-check-status')?.textContent).toBe('The lower line is incorrect.')
       expect(root.querySelectorAll('textarea, select')).toEqual([])
     } finally {
       globalThis.document = previousDocument

@@ -6,6 +6,7 @@ import {
   mountStudyPage,
   saveInk,
   type AppShell,
+  type MathCheckStatus,
   type StudyPage,
   type Stroke,
 } from './shell'
@@ -14,11 +15,10 @@ const root = document.querySelector('#app')
 
 if (root instanceof HTMLElement) {
   const shell = createShell()
+  let requestMathCheck: () => Promise<void> = async () => {}
   const page = mountStudyPage(root, shell, {
-    onTutorOpen(panel) {
-      window.requestAnimationFrame(() => {
-        void decorateTutor(panel)
-      })
+    onMathCheck() {
+      void requestMathCheck()
     },
   })
 
@@ -38,12 +38,13 @@ if (root instanceof HTMLElement) {
     }
   }
   persist = true
-  const stopMathFeedback = installMathFeedback(shell, page)
+  const mathFeedback = installMathFeedback(shell, page)
+  requestMathCheck = mathFeedback.checkNow
 
   window.addEventListener(
     'pagehide',
     () => {
-      stopMathFeedback()
+      mathFeedback.stop()
       page.destroy()
     },
     { once: true },
@@ -55,20 +56,17 @@ if (root instanceof HTMLElement) {
  * The recognizer, parser, and checker all run in the browser; a recognition
  * failure never blocks drawing or creates a false red mark.
  */
-function installMathFeedback(shell: AppShell, page: StudyPage): () => void {
+function installMathFeedback(
+  shell: AppShell,
+  page: StudyPage,
+): { checkNow(): Promise<void>; stop(): void } {
   let timer: number | undefined
   let generation = 0
   let engine: import('./recognition').RecognitionEngine | undefined
-  const warmTimer = window.setTimeout(() => {
-    void import('./recognition')
-      .then((recognition) => {
-        engine ??= recognition.createOnDeviceRecognitionEngine()
-        return engine.warm?.()
-      })
-      .catch(() => {
-        // Recognition remains optional; handwriting must always work.
-      })
-  }, 900)
+
+  const report = (status: MathCheckStatus) => {
+    page.setMathStatus(status)
+  }
 
   const schedule = () => {
     generation += 1
@@ -77,7 +75,7 @@ function installMathFeedback(shell: AppShell, page: StudyPage): () => void {
     if (timer !== undefined) window.clearTimeout(timer)
     timer = window.setTimeout(() => {
       void checkNewestLines(requested)
-    }, 850)
+    }, 1_250)
   }
 
   const checkNewestLines = async (requested: number) => {
@@ -85,7 +83,13 @@ function installMathFeedback(shell: AppShell, page: StudyPage): () => void {
     const lines = segmentInk(strokes)
     const previous = lines.at(-2)
     const current = lines.at(-1)
-    if (!previous || !current) return
+    if (!previous || !current) {
+      report({
+        state: 'needs-ink',
+        message: 'Write two separate equation lines, then check again.',
+      })
+      return
+    }
 
     const byId = new Map(strokes.map((stroke) => [stroke.id, stroke]))
     const strokesFor = (ids: readonly string[]): Stroke[] =>
@@ -95,6 +99,7 @@ function installMathFeedback(shell: AppShell, page: StudyPage): () => void {
       })
 
     try {
+      report({ state: 'checking', message: 'Reading your latest two equation lines locally…' })
       const recognition = await import('./recognition')
       const checker = await import('./checker')
       engine ??= recognition.createOnDeviceRecognitionEngine()
@@ -103,7 +108,14 @@ function installMathFeedback(shell: AppShell, page: StudyPage): () => void {
       // calls against the same model instance.
       const before = await recognition.recognizeMathLine(strokesFor(previous.strokeIds), engine)
       const after = await recognition.recognizeMathLine(strokesFor(current.strokeIds), engine)
-      if (requested !== generation || before.kind !== 'recognized' || after.kind !== 'recognized') return
+      if (requested !== generation) return
+      if (before.kind !== 'recognized' || after.kind !== 'recognized') {
+        report({
+          state: 'unreadable',
+          message: 'I could not read both lines yet. Keep each equation on its own line, then try again.',
+        })
+        return
+      }
 
       const result = checker.checkAlgebraStep(
         recognition.latexToCheckerText(before.latex),
@@ -118,18 +130,44 @@ function installMathFeedback(shell: AppShell, page: StudyPage): () => void {
             height: current.height,
           },
         ])
+        report({
+          state: 'broken',
+          message: 'I found a possible algebra mistake in the lower circled line.',
+        })
+        return
       }
+      if (!result.ok) {
+        report({
+          state: 'unreadable',
+          message: 'I read the ink, but it does not look like two complete algebra equations yet.',
+        })
+        return
+      }
+      report({ state: 'correct', message: 'These two algebra steps are consistent.' })
     } catch {
-      // An unsupported model/browser should leave the notebook usable. No
-      // network fallback or guessed error mark is allowed here.
+      if (requested !== generation) return
+      // An unsupported model/browser must leave the notebook usable. Be
+      // explicit about the limitation rather than implying a check happened.
+      report({
+        state: 'unavailable',
+        message: 'Math Check could not start here. Your writing is still saved and usable.',
+      })
     }
   }
 
   const stop = shell.onPageChanged(schedule)
-  return () => {
-    stop()
-    if (timer !== undefined) window.clearTimeout(timer)
-    if (warmTimer !== undefined) window.clearTimeout(warmTimer)
+  return {
+    async checkNow() {
+      generation += 1
+      const requested = generation
+      if (timer !== undefined) window.clearTimeout(timer)
+      page.setFeedback([])
+      await checkNewestLines(requested)
+    },
+    stop() {
+      stop()
+      if (timer !== undefined) window.clearTimeout(timer)
+    },
   }
 }
 
@@ -138,22 +176,5 @@ function safeStore(): ReturnType<typeof browserStore> | undefined {
     return browserStore(localStorage)
   } catch {
     return undefined
-  }
-}
-
-async function decorateTutor(panel: HTMLElement): Promise<void> {
-  const mathHost = panel.querySelector('.tutor-math')
-  if (mathHost && mathHost.childElementCount === 0) {
-    const { renderMathHtml } = await import('./render')
-    mathHost.innerHTML = renderMathHtml(String.raw`\int_0^1 x^{2}\,dx`)
-  }
-  const plotHost = panel.querySelector('.tutor-plot')
-  if (plotHost instanceof HTMLElement && plotHost.childElementCount === 0) {
-    try {
-      const { mountPlot, samplePlot } = await import('./plot')
-      await mountPlot(plotHost, samplePlot('x^2'))
-    } catch {
-      // The sample plot is optional. The blank page still works without it.
-    }
   }
 }

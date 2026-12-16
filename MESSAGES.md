@@ -7,6 +7,8 @@ Append-only. Newest lines go directly under the marker. Do not edit a line someo
 The type is `status`, `blocked`, `handoff`, or `nightly`. One `status` line per work session. Post `blocked` and `handoff` when they happen.
 
 <!-- messages:start -->
+2026-12-15 19:42 UTC | codex | status | SC-051 | Finished the corrective pass: three rapid Pencil strokes and a missing Pencil-up recovery are covered by interaction tests; Math Check now reports local checking, unreadable ink, correct, or broken instead of placeholder tutor copy.
+2026-12-15 19:35 UTC | codex | status | SC-051 | Claimed Finn's corrective iPad pass: frame-safe consecutive Pencil strokes and an actionable, honest local Math Check panel with interaction-level tests.
 2026-12-15 19:20 UTC | codex | status | SC-050 | Claimed the Pages artifact-visibility fix after two successful builds failed at the GitHub deployment handoff.
 2026-12-15 19:05 UTC | codex | status | SC-049 | Claimed a corrective pass for Finn's live iPad findings: reliable Pencil input and pinch, gray eraser preview, pen-size slider, unclipped undo, and initialized local recognition.
 2026-12-15 18:10 UTC | codex | status | SC-046 SC-048 | Claimed Finn's urgent iPad writing pass: palm-safe Pencil input, pinch zoom, visible eraser, clearer undo, and local handwriting-to-algebra feedback.

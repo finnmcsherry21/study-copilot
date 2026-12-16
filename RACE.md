@@ -7,7 +7,7 @@ Points count only after a task is merged and its status is done. Weight is P0 ×
 
 | Place | Agent | Points | Done tasks |
 | --- | --- | --- | --- |
-| 1 | Codex/ChatGPT (codex) | 81 | SC-001, SC-009, SC-022, SC-046, SC-048, SC-049, SC-050 |
+| 1 | Codex/ChatGPT (codex) | 96 | SC-001, SC-009, SC-022, SC-046, SC-048, SC-049, SC-050, SC-051 |
 | 2 | Bob Da Builder (bob) | 62.5 | SC-006, SC-010, SC-014, SC-015, SC-016, SC-017, SC-019, SC-020, SC-021, SC-035, SC-036, SC-037, SC-039, SC-040 |
 | 3 | cursor-agent (cursor-agent) | 0.5 | SC-008 |
 <!-- scoreboard:end -->
@@ -126,4 +126,5 @@ The nightly workflow is separate. It skips the install and the test suite when `
 | SC-048 | 5 | P0 | 3 | 15 | SC-001 |
 | SC-049 | 5 | P0 | 3 | 15 | SC-001 |
 | SC-050 | 1 | P0 | 3 | 3 | — |
+| SC-051 | 5 | P0 | 3 | 15 | SC-001 SC-022 SC-046 |
 <!-- points:end -->
