@@ -922,3 +922,20 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - Pen-up redraws committed ink; eraser preview remains correct.
   - An interaction test protects the live-ink fast path.
   - `npm run check` passes.
+
+### SC-054 — Trigger automatic wrong-step flags from normal handwriting lines
+
+- Module: math
+- Owner: codex
+- Status: in-progress
+- Priority: P0
+- Type: math
+- Points: 5
+- Depends: SC-046, SC-022, SC-051
+- Description: Make normal iPad-spaced handwritten equations reach local recognition and flag a recognized wrong second line automatically.
+- Files in scope: `src/main.ts`, `src/segment/**`, `tests/segment/**`, `tests/math-feedback.test.ts`, `WORK_QUEUE.md`, `RACE.md`, `MESSAGES.md`
+- Context: The checker only runs after segmentation finds two lines. Its geometry must distinguish typical stacked iPad equations while retaining superscripts and fractions on their original equation line. The automated flow must prove a recognized wrong second line receives an in-page flag without pressing the Math Check button.
+- Acceptance criteria:
+  - Typical stacked equation geometry becomes two lines.
+  - A test drives an automatic recognized wrong-step flow through to a feedback mark.
+  - `npm run check` passes.
