@@ -643,14 +643,14 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-038 — North-star UI shell: minimalist top bar, tutor toggle, subject modes
 
 - Module: ui
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: ui
 - Points: 5
 - Depends: SC-001
 - Description: Hold the north-star page: a full-page blank canvas and exactly six top-bar tools (pen, eraser, color, thickness, undo, co-pilot), with the tutor as a side panel.
-- Files in scope: `src/ui-shell/**`, `tests/ui-shell/**`, `WORK_QUEUE.md`
+- Files in scope: `src/ui-shell/**`, `tests/ui-shell/**`, `WORK_QUEUE.md`, `RACE.md`
 - Context: Depends on SC-001, which is done. SC-039 shipped the first page that follows `UI_SPEC.md`. This task is the design every later ui task has to follow: no quiz prompts, no text fields, and no extra tool icons. Color and thickness may also open from the pen. Subject modes (math, writing, plotting, coding) live in the co-pilot panel. Further chrome goes in this folder and must not edit `src/shell` until this task lists it. Engineering and the other stretch modes are P3 and are not part of this bar.
 - Acceptance criteria:
   - The live page shows only pen, eraser, color, thickness, undo, and the co-pilot toggle, plus the one More menu from `UI_SPEC.md`.
