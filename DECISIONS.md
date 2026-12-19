@@ -155,3 +155,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: Paper, writing, eraser, auto-neaten, automatic math checking, and gesture choices are `PageSettings` owned by `src/shell`. They open from the existing More menu as a Settings sheet, apply immediately, and persist under `study-copilot.settings`. `StudyPage` reports those choices to `src/main.ts`. Settings reads and writes stay off the live Pencil `pointermove` path. `src/settings` remains the older copilot-toggle module.
 - Rationale: The page has to stay a six-tool bar. Students still need Notability-like paper and writing controls. Keeping the sheet in the shell avoids a settings-module import from the canvas, and saving only when a control changes keeps writing latency unchanged.
 - Alternatives considered: Putting the sheet in `src/settings` would collide with SC-004 and the shell import wall. Adding a Settings icon to the top bar would break `UI_SPEC.md`. Saving settings on every pointer sample would put storage back on the writing path.
+
+## ADR-020 — Bad-line flags return geometry only
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: `src/flags` takes line bounds and a checker result and returns one subtle red underline or margin mark for a broken line. Accepted, unreadable, and unmarked lines return none. The folder does not import segmentation, the checker, or the shell. The caller paints the mark.
+- Rationale: SC-047 is the last geometry step of real-time math checking. Keeping paint in the caller preserves ADR-008 and lets the notebook keep its current overlay until a later wiring task. Syntax failures stay unmarked so the page does not guess at unreadable ink.
+- Alternatives considered: Drawing the underline inside the flags folder would pull canvas code into a geometry module. Importing `src/segment` or `src/checker` would break the module wall. Reusing the existing oval overlay would skip the underline the task asked for.
