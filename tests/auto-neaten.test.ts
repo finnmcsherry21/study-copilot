@@ -142,6 +142,22 @@ describe('auto-neatening', () => {
     control.stop()
   })
 
+  it('waits for the configured pause delay before rewriting', () => {
+    vi.useFakeTimers()
+    const shell = createShell()
+    const control = installAutoNeaten(shell, {
+      getAutoNeaten: () => true,
+      getAutoNeatenDelayMs: () => 350,
+    })
+    addGlyph(shell, '7', { x: 20, y: 20, width: 30, height: 42 })
+    const rawIds = shell.page.strokes.map((stroke) => stroke.id)
+    vi.advanceTimersByTime(330)
+    expect(shell.page.strokes.map((stroke) => stroke.id)).toEqual(rawIds)
+    vi.advanceTimersByTime(40)
+    expect(shell.page.strokes.map((stroke) => stroke.id)).not.toEqual(rawIds)
+    control.stop()
+  })
+
   it('does not rewrite on the live stroke itself and waits for the pause', () => {
     vi.useFakeTimers()
     const shell = createShell()

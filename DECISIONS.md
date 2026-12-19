@@ -147,3 +147,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: After the writer pauses, a local stroke classifier inspects newly written glyph groups. Digits `0`–`9`, letters `x y z a b c n t`, and operators `+ - =` are rewritten only at high confidence. `AppShell.replaceStrokes` swaps the raw ink for neat perfect-freehand strokes as one undo step. The Auto-neaten toggle lives in the More menu and starts on. Live `pointermove` painting is unchanged.
 - Rationale: Finn asked for recognized numbers and letters to be cleaned up in place. Doing that after a pause keeps Pencil latency intact. High-confidence-only rewriting avoids turning messy handwriting into the wrong symbol. Neat glyphs stay ordinary strokes, so erase, reload, segmentation, and math checking keep working.
 - Alternatives considered: Running the CoMER line model on every glyph would be slower and would not expose a per-symbol confidence. Rewriting during `pointermove` would fight the live ink path. A new top-bar icon would break the six-tool bar in `UI_SPEC.md`.
+
+## ADR-019 — Notebook settings live in the shell and open from More
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: Paper, writing, eraser, auto-neaten, automatic math checking, and gesture choices are `PageSettings` owned by `src/shell`. They open from the existing More menu as a Settings sheet, apply immediately, and persist under `study-copilot.settings`. `StudyPage` reports those choices to `src/main.ts`. Settings reads and writes stay off the live Pencil `pointermove` path. `src/settings` remains the older copilot-toggle module.
+- Rationale: The page has to stay a six-tool bar. Students still need Notability-like paper and writing controls. Keeping the sheet in the shell avoids a settings-module import from the canvas, and saving only when a control changes keeps writing latency unchanged.
+- Alternatives considered: Putting the sheet in `src/settings` would collide with SC-004 and the shell import wall. Adding a Settings icon to the top bar would break `UI_SPEC.md`. Saving settings on every pointer sample would put storage back on the writing path.

@@ -8,6 +8,7 @@ The type is `status`, `blocked`, `handoff`, or `nightly`. One `status` line per 
 
 <!-- messages:start -->
 2026-12-19 19:19 UTC | bob | status | SC-024 | Finished the local linear checker: math.js matrix add and multiply, and 2 by 2 systems solved with math.js lusolve, with tests that accept correct steps and flag wrong ones.
+2026-12-19 19:14 UTC | bob | status | SC-056 | Opened a More-menu Settings sheet for paper, writing, auto-neaten, math checking, and gestures, with live preview and localStorage persistence off the Pencil path.
 2026-12-19 18:56 UTC | bob | status | SC-055 | Added pause-time auto-neatening for high-confidence digits, math letters, and operators, with a More-menu toggle and undo that restores the original ink.
 2026-12-19 18:45 UTC | bob | status | SC-054 | Reclaimed the stalled automatic flag task and repaired stacked-line segmentation, writing, erasing, live-ink latency, and local math checks.
 2026-12-19 18:29 UTC | bob | status | SC-023 | Finished the local calculus checker: derivatives, integrals, limits, and consecutive lines, with tests that accept correct steps and flag wrong ones.

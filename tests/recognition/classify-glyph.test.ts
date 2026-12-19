@@ -47,6 +47,14 @@ describe('local glyph classifier', () => {
     if (letter.kind === 'classified') expect(letter.glyph).toBe('x')
   })
 
+  it('lets a lower confidence floor classify a glyph that conservative mode rejects', () => {
+    const messy = placed('8', { x: 20, y: 20, width: 40, height: 52 }, 3.6)
+    const conservative = classifyGlyph(messy, { minConfidence: 0.99, minMargin: 0.2 })
+    const balanced = classifyGlyph(messy, { minConfidence: 0.2, minMargin: 0 })
+    expect(conservative.kind).toBe('unclassified')
+    expect(balanced.kind).toBe('classified')
+  })
+
   it('leaves a scribble unclassified so messy ink is not rewritten', () => {
     const scribble: GlyphInkStroke[] = [
       {
