@@ -922,3 +922,21 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - Pen-up redraws committed ink; eraser preview remains correct.
   - An interaction test protects the live-ink fast path.
   - `npm run check` passes.
+
+### SC-054 — Trigger automatic wrong-step flags from normal handwriting lines
+
+- Module: math
+- Owner: bob
+- Status: done
+- Priority: P0
+- Type: math
+- Points: 5
+- Depends: SC-046, SC-022, SC-051
+- Description: Make normal iPad-spaced handwritten equations reach local recognition and flag a recognized wrong second line automatically.
+- Note: Reclaimed from a stalled Codex claim. Stacked-line segmentation, mouse and optional finger writing, empty coalesced-event fallback, eraser hit geometry, numeric false-line flags, and automatic recognized-step marks landed together so the five notebook basics can be checked on one page.
+- Files in scope: `src/main.ts`, `src/segment/**`, `tests/segment/**`, `tests/math-feedback.test.ts`, `src/shell/**`, `tests/shell/**`, `src/recognition/**`, `tests/recognition/**`, `src/checker/algebra.ts`, `src/checker/index.ts`, `src/checker/README.md`, `tests/checker/algebra.test.ts`, `index.html`, `UI_SPEC.md`, `DECISIONS.md`, `docs/WRITE_LATENCY.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: The checker only runs after segmentation finds two lines. Its geometry must distinguish typical stacked iPad equations while retaining superscripts and fractions on their original equation line. The automated flow must prove a recognized wrong second line receives an in-page flag without pressing the Math Check button. This reclaim also covers the writing, erasing, latency, and recognition basics those flags depend on.
+- Acceptance criteria:
+  - Typical stacked equation geometry becomes two lines.
+  - A test drives an automatic recognized wrong-step flow through to a feedback mark.
+  - `npm run check` passes.

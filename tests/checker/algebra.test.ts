@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkAlgebraStep } from '../../src/checker'
+import { checkAlgebraStep, checkEquation } from '../../src/checker'
 
 describe('algebra checker', () => {
   it('flags 2x - 6 = 4 followed by 2x = -2', () => {
@@ -76,5 +76,19 @@ describe('algebra checker', () => {
     const result = checkAlgebraStep('M/2 + N/3 = 1', '3M + 2N = 5')
     expect(result.ok).toBe(false)
     expect(result.issues.some((issue) => issue.kind === 'algebra')).toBe(true)
+  })
+
+  it('flags a false arithmetic line such as 2 + 2 = 5', () => {
+    const result = checkEquation('2 + 2 = 5')
+    expect(result.ok).toBe(false)
+    expect(result.issues.some((issue) => issue.kind === 'algebra')).toBe(true)
+  })
+
+  it('accepts a true arithmetic line such as 2 + 2 = 4', () => {
+    expect(checkEquation('2 + 2 = 4')).toEqual({ ok: true, issues: [] })
+  })
+
+  it('does not treat an unsolved algebra equation as a false identity', () => {
+    expect(checkEquation('2x + 3 = 7')).toEqual({ ok: true, issues: [] })
   })
 })

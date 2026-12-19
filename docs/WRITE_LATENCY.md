@@ -13,4 +13,4 @@ xychart-beta
 - **SC-051:** the page serialized its saved ink after each finished stroke.
 - **SC-052:** persistence is coalesced for 500 ms after writing pauses; the page-close event flushes the newest ink.
 
-The automated interaction test confirms that three immediate finished strokes cause zero synchronous storage writes and one later durable save. Physical iPad Pencil-to-paint timing must be captured on the target iPad before claiming a millisecond result.
+The automated interaction test confirms that three immediate finished strokes cause zero synchronous storage writes and one later durable save. A second interaction test confirms live Pencil moves paint without clearing the stored page. If a browser reports an empty coalesced-event list, the current pointer sample is kept so the stroke does not collapse to a dot. Physical iPad Pencil-to-paint timing must be captured on the target iPad before claiming a millisecond result.
