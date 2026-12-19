@@ -163,3 +163,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: `src/flags` takes line bounds and a checker result and returns one subtle red underline or margin mark for a broken line. Accepted, unreadable, and unmarked lines return none. The folder does not import segmentation, the checker, or the shell. The caller paints the mark.
 - Rationale: SC-047 is the last geometry step of real-time math checking. Keeping paint in the caller preserves ADR-008 and lets the notebook keep its current overlay until a later wiring task. Syntax failures stay unmarked so the page does not guess at unreadable ink.
 - Alternatives considered: Drawing the underline inside the flags folder would pull canvas code into a geometry module. Importing `src/segment` or `src/checker` would break the module wall. Reusing the existing oval overlay would skip the underline the task asked for.
+
+## ADR-021 — Checker index publishes calculus and linear checks
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: `src/checker/index.ts` re-exports the calculus checks (`checkCalculusStep`, `checkDerivativeStep`, `checkIntegralStep`, `checkLimitStep`) and the linear checks (`checkLinearStep`, `checkMatrixAddition`, `checkMatrixMultiplication`, `checkLinearSystem`). Callers import them from `src/checker`. The existing algebra and units exports stay as they are.
+- Rationale: ADR-008 says each module publishes a typed interface from its index. SC-023 and SC-024 kept those files off the index so SC-025 could publish them after both landed. ADR-017 already named this as the later export step. The names do not collide with `checkAlgebraStep`, `checkEquation`, or `checkUnits`.
+- Alternatives considered: Leaving callers on deep imports would keep the public index incomplete. Re-exporting only the two step functions would hide the derivative, integral, limit, matrix, and system helpers those modules already export.

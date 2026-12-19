@@ -8,6 +8,7 @@ The type is `status`, `blocked`, `handoff`, or `nightly`. One `status` line per 
 
 <!-- messages:start -->
 2026-12-19 20:24 UTC | bob | status | SC-028 | Finished session autosave: each checked step writes the current problem through an injected store, a later step updates that same problem, and a re-created store reads the list back.
+2026-12-19 20:23 UTC | bob | status | SC-025 | Published the calculus and linear checks from the checker index: checkCalculusStep and the derivative, integral, and limit helpers, plus checkLinearStep and the matrix and 2 by 2 system helpers.
 2026-12-19 19:19 UTC | bob | status | SC-038 | Finished the north-star UI shell: blank full-page canvas, six top-bar tools plus More, and a co-pilot side panel with math, writing, plotting, and coding modes.
 2026-12-19 19:19 UTC | bob | status | SC-024 | Finished the local linear checker: math.js matrix add and multiply, and 2 by 2 systems solved with math.js lusolve, with tests that accept correct steps and flag wrong ones.
 2026-12-19 19:19 UTC | bob | status | SC-047 | Finished bad-line flag geometry: a broken handwritten line returns one red underline or margin mark from its bounds; accepted and unreadable lines return none.
