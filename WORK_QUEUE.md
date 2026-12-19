@@ -472,8 +472,8 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-028 — Autosave the session
 
 - Module: autosave
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: in-progress
 - Priority: P1
 - Type: persistence
 - Points: 3
