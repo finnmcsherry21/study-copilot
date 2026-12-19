@@ -9,7 +9,12 @@ export async function recognizeMathLine(
   if (strokes.length === 0) return { kind: 'not-recognized', reason: 'empty-ink' }
   if (!hasMeaningfulInk(strokes)) return { kind: 'not-recognized', reason: 'too-little-ink' }
 
-  const result = await engine.recognize(strokes)
+  const result = await engine.recognize(
+    strokes.map((stroke) => ({
+      points: stroke.points,
+      width: stroke.width,
+    })),
+  )
   const latex = result.latex.trim()
   if (!latex) return { kind: 'not-recognized', reason: 'no-math-found' }
 

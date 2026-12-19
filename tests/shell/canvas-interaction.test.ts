@@ -9,6 +9,7 @@ interface FakeCanvas {
   width: number
   height: number
   listeners: Map<string, Listener[]>
+  clears: number
   setAttribute(): void
   addEventListener(type: string, listener: Listener): void
   removeEventListener(type: string, listener: Listener): void
@@ -20,27 +21,13 @@ interface FakeCanvas {
 
 function createCanvas(): FakeCanvas {
   const listeners = new Map<string, Listener[]>()
-  const context = {
-    fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 0,
-    globalAlpha: 1,
-    setTransform() {},
-    clearRect() {},
-    fill() {},
-    save() {},
-    restore() {},
-    setLineDash() {},
-    beginPath() {},
-    arc() {},
-    stroke() {},
-  } as unknown as CanvasRenderingContext2D
-  return {
+  const canvas: FakeCanvas = {
     className: '',
     style: {},
     width: 0,
     height: 0,
     listeners,
+    clears: 0,
     setAttribute() {},
     addEventListener(type, listener) {
       const current = listeners.get(type) ?? []
@@ -57,23 +44,48 @@ function createCanvas(): FakeCanvas {
       for (const listener of listeners.get(type) ?? []) listener(event)
     },
     getContext(kind) {
-      return kind === '2d' ? context : null
+      if (kind !== '2d') return null
+      return {
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 0,
+        globalAlpha: 1,
+        setTransform() {},
+        clearRect() {
+          canvas.clears += 1
+        },
+        fill() {},
+        save() {},
+        restore() {},
+        setLineDash() {},
+        beginPath() {},
+        arc() {},
+        ellipse() {},
+        stroke() {},
+      } as unknown as CanvasRenderingContext2D
     },
     getBoundingClientRect() {
       return { x: 0, y: 0, left: 0, top: 0, right: 1024, bottom: 720, width: 1024, height: 720, toJSON() {} }
     },
     setPointerCapture() {},
   }
+  return canvas
 }
 
-function pen(pointerId: number, x: number, y: number): PointerEvent {
+function pointer(
+  pointerType: string,
+  pointerId: number,
+  x: number,
+  y: number,
+  width = 1,
+): PointerEvent {
   return {
     pointerId,
-    pointerType: 'pen',
+    pointerType,
     clientX: x,
     clientY: y,
-    width: 1,
-    pressure: 0.7,
+    width,
+    pressure: pointerType === 'pen' ? 0.7 : 0.5,
     button: 0,
     buttons: 1,
     preventDefault() {},
@@ -81,6 +93,10 @@ function pen(pointerId: number, x: number, y: number): PointerEvent {
       return []
     },
   } as unknown as PointerEvent
+}
+
+function pen(pointerId: number, x: number, y: number): PointerEvent {
+  return pointer('pen', pointerId, x, y)
 }
 
 function installCanvasEnvironment() {
@@ -177,6 +193,105 @@ describe('Pencil writing interaction', () => {
       environment.canvas.dispatch('pointerup', pen(2, 82, 20))
 
       expect(shell.page.strokes).toHaveLength(2)
+      controls.destroy()
+    } finally {
+      environment.restore()
+    }
+  })
+
+  it('keeps pointer-move samples when the browser reports no coalesced events', () => {
+    const environment = installCanvasEnvironment()
+    try {
+      const shell = createShell()
+      const controls = mountNotebookCanvas(environment.container, shell)
+      environment.canvas.dispatch('pointerdown', pen(1, 20, 20))
+      environment.canvas.dispatch('pointermove', pen(1, 40, 36))
+      environment.canvas.dispatch('pointermove', pen(1, 58, 22))
+      environment.canvas.dispatch('pointerup', pen(1, 70, 20))
+      expect(shell.page.strokes[0]?.points.length).toBeGreaterThan(2)
+      controls.destroy()
+    } finally {
+      environment.restore()
+    }
+  })
+
+  it('lets a mouse write and keeps a resting palm from inking', () => {
+    const environment = installCanvasEnvironment()
+    try {
+      const shell = createShell()
+      const controls = mountNotebookCanvas(environment.container, shell)
+      environment.canvas.dispatch('pointerdown', pointer('mouse', 4, 30, 30))
+      environment.canvas.dispatch('pointermove', pointer('mouse', 4, 54, 48))
+      environment.canvas.dispatch('pointerup', pointer('mouse', 4, 70, 30))
+      environment.canvas.dispatch('pointerdown', pointer('touch', 5, 90, 90, 120))
+      environment.canvas.dispatch('pointerup', pointer('touch', 5, 90, 90, 120))
+      expect(shell.page.strokes).toHaveLength(1)
+      controls.destroy()
+    } finally {
+      environment.restore()
+    }
+  })
+
+  it('draws with a finger only after finger drawing is turned on', () => {
+    const environment = installCanvasEnvironment()
+    try {
+      const shell = createShell()
+      const controls = mountNotebookCanvas(environment.container, shell)
+      environment.canvas.dispatch('pointerdown', pointer('touch', 6, 40, 40, 12))
+      environment.canvas.dispatch('pointermove', pointer('touch', 6, 70, 60, 12))
+      environment.canvas.dispatch('pointerup', pointer('touch', 6, 90, 40, 12))
+      expect(shell.page.strokes).toHaveLength(0)
+      controls.setFingerDraw(true)
+      environment.canvas.dispatch('pointerdown', pointer('touch', 7, 40, 80, 12))
+      environment.canvas.dispatch('pointermove', pointer('touch', 7, 70, 100, 12))
+      environment.canvas.dispatch('pointerup', pointer('touch', 7, 90, 80, 12))
+      expect(shell.page.strokes).toHaveLength(1)
+      controls.destroy()
+    } finally {
+      environment.restore()
+    }
+  })
+
+  it('erases a stroke, then restores it with undo', () => {
+    const environment = installCanvasEnvironment()
+    try {
+      const shell = createShell()
+      const controls = mountNotebookCanvas(environment.container, shell)
+      environment.canvas.dispatch('pointerdown', pen(1, 40, 40))
+      environment.canvas.dispatch('pointermove', pen(1, 80, 70))
+      environment.canvas.dispatch('pointerup', pen(1, 100, 40))
+      expect(shell.page.strokes).toHaveLength(1)
+      controls.setTool('eraser')
+      environment.canvas.dispatch('pointerdown', pen(2, 70, 55))
+      environment.canvas.dispatch('pointermove', pen(2, 72, 56))
+      environment.canvas.dispatch('pointerup', pen(2, 74, 55))
+      expect(shell.page.strokes).toHaveLength(0)
+      expect(shell.undo()).toBe(true)
+      expect(shell.page.strokes).toHaveLength(1)
+      expect(shell.redo()).toBe(true)
+      expect(shell.page.strokes).toHaveLength(0)
+      controls.destroy()
+    } finally {
+      environment.restore()
+    }
+  })
+
+  it('paints live Pencil ink without clearing the stored page on every move', () => {
+    const environment = installCanvasEnvironment()
+    try {
+      const shell = createShell()
+      const controls = mountNotebookCanvas(environment.container, shell)
+      environment.canvas.dispatch('pointerdown', pen(1, 20, 20))
+      environment.canvas.dispatch('pointermove', pen(1, 40, 40))
+      environment.canvas.dispatch('pointerup', pen(1, 60, 20))
+      const clearsAfterFirst = environment.canvas.clears
+      environment.canvas.dispatch('pointerdown', pen(2, 80, 20))
+      const clearsAtDown = environment.canvas.clears
+      environment.canvas.dispatch('pointermove', pen(2, 100, 44))
+      environment.canvas.dispatch('pointermove', pen(2, 120, 24))
+      expect(environment.canvas.clears).toBe(clearsAtDown)
+      environment.canvas.dispatch('pointerup', pen(2, 130, 20))
+      expect(environment.canvas.clears).toBeGreaterThan(clearsAfterFirst)
       controls.destroy()
     } finally {
       environment.restore()

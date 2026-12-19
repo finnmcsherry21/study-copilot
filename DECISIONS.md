@@ -123,3 +123,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: The shell coalesces canvas repaints to display frames and only reallocates its bitmap after a real size change. A new Pencil contact commits a stale active stroke if Safari lost its terminal event. The co-pilot exposes a local **Check latest math** action and its exact state (needs ink, reading, unreadable, correct, broken, or unavailable); it never shows a placeholder as though checking had occurred.
 - Rationale: The writing surface is the product's first responsibility. Rebuilding a high-resolution canvas for every Pencil sample can make a student wait before beginning the next letter. A clear visible check state gives useful feedback even when handwritten recognition cannot read the current ink, without sending notes to a service or fabricating an answer.
 - Alternatives considered: Keeping the placeholder tutor copy hid the difference between a feature that was planned and a feature that actually ran. Running recognition synchronously before accepting the next pointer contact risks the exact iPad interruption Finn reported. A hosted OCR fallback would add a key, a network dependency, and a privacy change to the core notebook path.
+
+## ADR-016 — Mouse, optional finger drawing, and stacked-line math flags
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: The notebook accepts mouse ink, and a More-menu toggle lets a narrow finger write. Line segmentation clusters full-height glyphs first so ordinary stacked equations stay separate, then attaches short marks. After a pause, the page flags a false numeric line on its own and a broken recognized step between the newest two lines. Empty coalesced pointer samples fall back to the current event so a stroke keeps its points.
+- Rationale: Finn asked for writing, erasing, low latency, local recognition, and automatic wrong-step flags. Typical iPad line spacing was being merged into one line, which blocked recognition. Desktop review also needs a mouse. The free CoMER recognizer stays local.
+- Alternatives considered: Keeping the canvas Pencil-only blocked mouse review and contradicted the original blank-page acceptance line. Leaving the old vertical-gap threshold merged stacked equations. A paid recognizer is out of scope.
