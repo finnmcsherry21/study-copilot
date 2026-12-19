@@ -8,12 +8,12 @@ describe('pointer policy', () => {
     expect(pressureOf(0.35)).toBe(0.35)
   })
 
-  it('only lets a Pencil draw, keeping touch, palms, and mouse off the page', () => {
+  it('lets a Pencil or mouse draw, and lets a narrow finger draw only when asked', () => {
     expect(drawsInk({ pointerType: 'pen', fingerDraw: false, width: 1 })).toBe(true)
-    expect(drawsInk({ pointerType: 'mouse', fingerDraw: false, width: 1 })).toBe(false)
+    expect(drawsInk({ pointerType: 'mouse', fingerDraw: false, width: 1 })).toBe(true)
     expect(drawsInk({ pointerType: 'touch', fingerDraw: false, width: 8 })).toBe(false)
-    expect(drawsInk({ pointerType: 'touch', fingerDraw: true, width: 8 })).toBe(false)
-    expect(drawsInk({ pointerType: 'touch', fingerDraw: true, width: 48 })).toBe(false)
+    expect(drawsInk({ pointerType: 'touch', fingerDraw: true, width: 8 })).toBe(true)
+    expect(drawsInk({ pointerType: 'touch', fingerDraw: true, width: 96 })).toBe(false)
     expect(drawsInk({ pointerType: 'unknown', fingerDraw: false, width: 0 })).toBe(false)
   })
 

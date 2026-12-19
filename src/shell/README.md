@@ -27,7 +27,7 @@ Unassigned. Product owner: Finn McSherry (@finnmcsherry21). Claim a shell task i
 
 ## Status
 
-The base ink canvas captures Pointer Events from an Apple Pencil/stylus only. Touch and mouse never create ink; narrow finger contacts pan and pinch the canvas while wide contacts are ignored as palms. Browser text selection is disabled on the notebook. The eraser shows a circular target and temporarily hides the strokes it will remove. Finished strokes are filled outlines from perfect-freehand, redrawn after a resize at the device pixel ratio, and stored with pressure. Browser-only pixel drawing stays in `mount-notebook-canvas.ts`; the shell bookkeeping is covered by Node tests.
+The base ink canvas captures Pointer Events from an Apple Pencil, a mouse, and — when **Draw with finger** is on — a narrow finger. Touch otherwise pans and pinches; wide contacts are ignored as palms. Browser text selection is disabled on the notebook. The eraser shows a circular target and grays the strokes it will remove. Finished strokes are filled outlines from perfect-freehand, redrawn after a resize at the device pixel ratio, and stored with pressure. Browser-only pixel drawing stays in `mount-notebook-canvas.ts`; the shell bookkeeping is covered by Node tests.
 
 ## Must not touch
 

@@ -26,7 +26,7 @@ Presets: black `#1c1915`, blue `#2457d6`, red `#d23b3b`, green `#1f7a4d`. Thickn
 
 ## 4. Gestures
 
-- A pen pointer (`pointerType` `pen`) writes. Touch and mouse never create ink.
+- A pen pointer (`pointerType` `pen`) or a mouse writes. Touch pans and pinches unless **Draw with finger** is turned on from More. A touch wider than 80px is still a palm and never writes.
 - The page disables browser text selection and touch callouts, so a resting hand cannot highlight the notebook while the Pencil writes.
 - A touch wider than 80px is treated as a palm and ignored. One narrow finger pans; two narrow fingers pinch between 0.75× and 3×. While a Pencil is touching the canvas, touch gestures pause so a resting hand cannot move the page under live ink.
 - The eraser button is the reliable Safari control. Browsers can honor a standard stylus eraser button when one is exposed. Apple's side double-tap is an iPadOS native-app interaction, not a Safari web event, so an exact hardware double-tap implementation waits for the native app.
@@ -37,7 +37,7 @@ Strokes keep x, y, time, and pressure. Pressure of 0 or an unsupported reading i
 
 ## 6. Local error feedback
 
-After the writer pauses, the page groups the newest handwriting into lines, reads the newest two lines, and sends recognizable algebra to the local checker. Opening the co-pilot gives the student a **Check latest math** button and a plain result: writing needed, reading, unreadable, consistent, or a broken lower line. A broken algebra step gets a subtle red oval around the newest line. An unreadable line gets no mark; the app must not guess or send handwriting to a network service.
+After the writer pauses, the page groups the newest handwriting into lines, reads those lines, and sends recognizable algebra to the local checker. A false arithmetic line such as `2 + 2 = 5` is flagged on its own. Two stacked equations are checked as a step. Opening the co-pilot gives the student a **Check latest math** button and a plain result: writing needed, reading, unreadable, consistent, or a broken line. A broken algebra step gets a subtle red oval around the newest line. An unreadable line gets no mark; the app must not guess or send handwriting to a network service.
 
 ## 7. The co-pilot
 
