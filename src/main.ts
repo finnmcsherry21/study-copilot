@@ -13,8 +13,13 @@ import {
   type Stroke,
 } from './shell'
 import {
+  BALANCED_GLYPH_CONFIDENCE,
+  BALANCED_GLYPH_MARGIN,
+  GLYPH_CONFIDENCE_MARGIN,
+  HIGH_GLYPH_CONFIDENCE,
   classifyGlyphGroups,
   neatGlyphInk,
+  type GlyphClassifyOptions,
   type GlyphInkStroke,
   type RecognitionEngine,
 } from './recognition'
@@ -29,6 +34,17 @@ export const AUTO_NEATEN_DELAY_MS = 500
 
 export interface AutoNeatenPage {
   getAutoNeaten(): boolean
+  getAutoNeatenDelayMs?: () => number
+  getAutoNeatenStrictness?: () => 'conservative' | 'balanced'
+}
+
+export function glyphClassifyOptions(
+  strictness: 'conservative' | 'balanced' = 'conservative',
+): GlyphClassifyOptions {
+  if (strictness === 'balanced') {
+    return { minConfidence: BALANCED_GLYPH_CONFIDENCE, minMargin: BALANCED_GLYPH_MARGIN }
+  }
+  return { minConfidence: HIGH_GLYPH_CONFIDENCE, minMargin: GLYPH_CONFIDENCE_MARGIN }
 }
 
 export interface NeatenReplacement {
@@ -43,9 +59,10 @@ export interface NeatenReplacement {
 export function neatenPageGlyphs(
   shell: AppShell,
   skipIds: ReadonlySet<string> = new Set(),
+  options: GlyphClassifyOptions = {},
 ): NeatenReplacement[] {
   const pending = shell.page.strokes.filter((stroke) => !skipIds.has(stroke.id))
-  const classified = classifyGlyphGroups(pending.map(toGlyphStroke))
+  const classified = classifyGlyphGroups(pending.map(toGlyphStroke), options)
   const replacements: NeatenReplacement[] = []
   for (const item of classified) {
     if (item.kind !== 'classified' || item.alreadyNeat) continue
@@ -100,7 +117,8 @@ export function installAutoNeaten(
   const run = (requested: number) => {
     if (requested !== generation) return
     if (!page.getAutoNeaten()) return
-    replacements.push(...neatenPageGlyphs(shell, skipIds))
+    const strictness = page.getAutoNeatenStrictness?.() ?? 'conservative'
+    replacements.push(...neatenPageGlyphs(shell, skipIds, glyphClassifyOptions(strictness)))
   }
 
   const schedule = () => {
@@ -108,9 +126,10 @@ export function installAutoNeaten(
     generation += 1
     const requested = generation
     if (timer !== undefined) clearTimeout(timer)
+    const wait = page.getAutoNeatenDelayMs?.() ?? delayMs
     timer = setTimeout(() => {
       run(requested)
-    }, delayMs)
+    }, wait)
   }
 
   const stop = shell.onPageChanged(schedule)
@@ -248,6 +267,13 @@ function installMathFeedback(
     const requested = generation
     page.setFeedback([])
     if (timer !== undefined) window.clearTimeout(timer)
+    if (page.getAutoMathCheck?.() === false) {
+      page.setMathStatus({
+        state: 'ready',
+        message: 'Automatic checking is off. Use Check latest math when you want a local result.',
+      })
+      return
+    }
     timer = window.setTimeout(() => {
       void checkNewestLines(requested)
     }, 1_250)
@@ -342,6 +368,9 @@ if (root && typeof HTMLElement !== 'undefined' && root instanceof HTMLElement) {
   const mathFeedback = installMathFeedback(shell, page)
   requestMathCheck = mathFeedback.checkNow
   const autoNeaten = installAutoNeaten(shell, page)
+  page.onSettingsChanged(() => {
+    if (!page.getAutoMathCheck()) page.setFeedback([])
+  })
 
   window.addEventListener(
     'pagehide',

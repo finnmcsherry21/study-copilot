@@ -960,3 +960,22 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - The eraser removes a neatened glyph; turning Auto-neaten off prevents rewriting.
   - Automatic math checking and live Pencil latency tests still pass.
   - `npm run check` passes.
+
+### SC-056 — Customizable notebook settings
+
+- Module: shell
+- Owner: bob
+- Status: done
+- Priority: P1
+- Type: ui
+- Points: 5
+- Depends: SC-039, SC-054, SC-055
+- Description: Open a sectioned Settings sheet from More and let the student change paper, writing, math, and gesture options with live preview and on-device persistence.
+- Files in scope: `src/main.ts`, `src/shell/**`, `tests/shell/**`, `src/recognition/**`, `tests/recognition/**`, `tests/auto-neaten.test.ts`, `tests/math-feedback.test.ts`, `index.html`, `DECISIONS.md`, `docs/WRITE_LATENCY.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: Finn asked for a more customizable settings page. The six-tool bar and `UI_SPEC.md` stay as they are: Settings opens from the existing More menu as a sheet, with no extra top-bar icons. Paper, ink response, eraser size, auto-neaten timing, automatic math flags, and gestures apply immediately and persist in `localStorage`. Settings writes stay off the live Pencil `pointermove` path. `src/settings` stays the copilot-toggle module owned by SC-004.
+- Acceptance criteria:
+  - More opens Settings without adding a top-bar icon.
+  - Paper style, tone, spacing, eraser size, stroke response, smoothing, auto-neaten delay and strictness, automatic math checking, and multi-finger gestures change page behavior and survive a reload.
+  - Reset restores defaults and leaves strokes on the page.
+  - Live Pencil latency tests still pass.
+  - `npm run check` passes.

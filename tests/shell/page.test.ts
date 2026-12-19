@@ -33,6 +33,7 @@ interface FakeContext {
   fillStyle: string
   setTransform(): void
   clearRect(): void
+  fillRect(): void
   fill(): void
 }
 
@@ -55,8 +56,24 @@ function hasAncestor(element: El, selector: string): boolean {
   return false
 }
 
+function splitSelector(part: string): string[] {
+  const tokens: string[] = []
+  let current = ''
+  let bracket = 0
+  for (const char of part.trim()) {
+    if (char === '[') bracket += 1
+    if (char === ']') bracket = Math.max(0, bracket - 1)
+    if (char === ' ' && bracket === 0) {
+      if (current) tokens.push(current)
+      current = ''
+    } else current += char
+  }
+  if (current) tokens.push(current)
+  return tokens
+}
+
 function queryAll(root: El, selector: string): El[] {
-  const groups = selector.split(',').map((part) => part.trim().split(/\s+/))
+  const groups = selector.split(',').map((part) => splitSelector(part))
   const found: El[] = []
   const visit = (element: El) => {
     for (const group of groups) {
@@ -122,7 +139,24 @@ function createElement(tag: string): El {
     },
     getContext(kind) {
       if (this.tagName !== 'CANVAS' || kind !== '2d') return null
-      return { fillStyle: '', setTransform() {}, clearRect() {}, fill() {} }
+      return {
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 0,
+        setTransform() {},
+        clearRect() {},
+        fillRect() {},
+        fill() {},
+        save() {},
+        restore() {},
+        beginPath() {},
+        moveTo() {},
+        lineTo() {},
+        stroke() {},
+        arc() {},
+        ellipse() {},
+        setLineDash() {},
+      }
     },
     setPointerCapture() {},
     click() {
@@ -182,6 +216,12 @@ describe('study page', () => {
       expect(root.querySelectorAll('textarea, select')).toEqual([])
 
       root.querySelector('[aria-label="More"]')?.click()
+      expect(root.querySelector('[aria-label="Settings"]')).not.toBeNull()
+      expect(root.querySelector('[aria-label="Redo"]')).not.toBeNull()
+      expect(root.querySelector('[aria-label="Clear page"]')).not.toBeNull()
+      root.querySelector('[aria-label="Settings"]')?.click()
+      expect(root.querySelector('[aria-label="Settings"]')).not.toBeNull()
+      expect(root.querySelector('.settings-sheet')?.hasAttribute('hidden')).toBe(false)
       const autoNeaten = root.querySelector('[aria-label="Auto-neaten"]')
       expect(autoNeaten?.textContent).toBe('Auto-neaten: On')
       expect(autoNeaten?.getAttribute('aria-pressed')).toBe('true')
@@ -189,6 +229,15 @@ describe('study page', () => {
       expect(autoNeaten?.textContent).toBe('Auto-neaten: Off')
       expect(autoNeaten?.getAttribute('aria-pressed')).toBe('false')
       expect(page.getAutoNeaten()).toBe(false)
+      expect(root.querySelectorAll('[role="toolbar"] button').map((button) => button.getAttribute('aria-label'))).toEqual([
+        'Pen',
+        'Eraser',
+        'Color',
+        'Thickness',
+        'Undo',
+        'Co-pilot',
+        'More',
+      ])
     } finally {
       globalThis.document = previousDocument
       globalThis.window = previousWindow

@@ -9,7 +9,14 @@ import {
 
 export const HIGH_GLYPH_CONFIDENCE = 0.8
 export const GLYPH_CONFIDENCE_MARGIN = 0.035
+export const BALANCED_GLYPH_CONFIDENCE = 0.72
+export const BALANCED_GLYPH_MARGIN = 0.02
 export const ALREADY_NEAT_DISTANCE = 0.02
+
+export interface GlyphClassifyOptions {
+  minConfidence?: number
+  minMargin?: number
+}
 
 export interface GlyphInkStroke {
   id: string
@@ -153,7 +160,10 @@ export function groupGlyphStrokes(strokes: readonly GlyphInkStroke[]): GlyphInkS
   )
 }
 
-export function classifyGlyph(strokes: readonly GlyphInkStroke[]): GlyphClassification {
+export function classifyGlyph(
+  strokes: readonly GlyphInkStroke[],
+  options: GlyphClassifyOptions = {},
+): GlyphClassification {
   const bounds = boundsOfStrokes(strokes)
   const strokeIds = strokes.map((stroke) => stroke.id)
   if (!bounds || strokes.length === 0) {
@@ -178,7 +188,9 @@ export function classifyGlyph(strokes: readonly GlyphInkStroke[]): GlyphClassifi
 
   const confidence = distanceToConfidence(best.distance)
   const runnerUp = second ? distanceToConfidence(second.distance) : 0
-  const clear = confidence >= HIGH_GLYPH_CONFIDENCE && confidence - runnerUp >= GLYPH_CONFIDENCE_MARGIN
+  const minConfidence = options.minConfidence ?? HIGH_GLYPH_CONFIDENCE
+  const minMargin = options.minMargin ?? GLYPH_CONFIDENCE_MARGIN
+  const clear = confidence >= minConfidence && confidence - runnerUp >= minMargin
   if (!clear) {
     return { kind: 'unclassified', confidence, strokeIds, bounds }
   }
@@ -192,8 +204,11 @@ export function classifyGlyph(strokes: readonly GlyphInkStroke[]): GlyphClassifi
   }
 }
 
-export function classifyGlyphGroups(strokes: readonly GlyphInkStroke[]): GlyphClassification[] {
-  return groupGlyphStrokes(strokes).map((group) => classifyGlyph(group))
+export function classifyGlyphGroups(
+  strokes: readonly GlyphInkStroke[],
+  options: GlyphClassifyOptions = {},
+): GlyphClassification[] {
+  return groupGlyphStrokes(strokes).map((group) => classifyGlyph(group, options))
 }
 
 function cachedTemplate(glyph: NeatenGlyph): GlyphPoint[][] {
