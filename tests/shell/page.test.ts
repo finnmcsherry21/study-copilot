@@ -180,6 +180,15 @@ describe('study page', () => {
       page.setMathStatus({ state: 'broken', message: 'The lower line is incorrect.' })
       expect(root.querySelector('.math-check-status')?.textContent).toBe('The lower line is incorrect.')
       expect(root.querySelectorAll('textarea, select')).toEqual([])
+
+      root.querySelector('[aria-label="More"]')?.click()
+      const autoNeaten = root.querySelector('[aria-label="Auto-neaten"]')
+      expect(autoNeaten?.textContent).toBe('Auto-neaten: On')
+      expect(autoNeaten?.getAttribute('aria-pressed')).toBe('true')
+      autoNeaten?.click()
+      expect(autoNeaten?.textContent).toBe('Auto-neaten: Off')
+      expect(autoNeaten?.getAttribute('aria-pressed')).toBe('false')
+      expect(page.getAutoNeaten()).toBe(false)
     } finally {
       globalThis.document = previousDocument
       globalThis.window = previousWindow

@@ -12,56 +12,114 @@ import {
   type StudyPage,
   type Stroke,
 } from './shell'
-import type { RecognitionEngine } from './recognition'
+import {
+  classifyGlyphGroups,
+  neatGlyphInk,
+  type GlyphInkStroke,
+  type RecognitionEngine,
+} from './recognition'
 
 export interface HandwrittenMathResult {
   status: MathCheckStatus
   marks: CanvasFeedbackMark[]
 }
 
-const root = typeof document === 'undefined' ? null : document.querySelector('#app')
+/** Quiet period after the Pencil lifts before newly written glyphs are inspected. */
+export const AUTO_NEATEN_DELAY_MS = 500
 
-if (root && typeof HTMLElement !== 'undefined' && root instanceof HTMLElement) {
-  const shell = createShell()
-  let requestMathCheck: () => Promise<void> = async () => {}
-  const page = mountStudyPage(root, shell, {
-    onMathCheck() {
-      void requestMathCheck()
-    },
-  })
+export interface AutoNeatenPage {
+  getAutoNeaten(): boolean
+}
 
-  const store = safeStore()
-  let persist = false
-  const saver = store
-    ? createDeferredSaver<readonly Stroke[]>((strokes) => {
-        try {
-          saveInk(store, strokes)
-        } catch {
-          // A full or blocked store should not stop drawing.
-        }
-      })
-    : undefined
-  shell.onPageChanged(() => {
-    if (persist) saver?.request(shell.page.strokes)
-  })
-  if (store) {
-    for (const stroke of loadInk(store)) {
-      shell.addStroke(stroke.points, { color: stroke.color, size: stroke.size }, { history: false })
+export interface NeatenReplacement {
+  rawIds: string[]
+  neatIds: string[]
+}
+
+/**
+ * Rewrites high-confidence glyphs in place. Low-confidence ink is left alone.
+ * Already-neat glyphs and ids in `skipIds` are not rewritten.
+ */
+export function neatenPageGlyphs(
+  shell: AppShell,
+  skipIds: ReadonlySet<string> = new Set(),
+): NeatenReplacement[] {
+  const pending = shell.page.strokes.filter((stroke) => !skipIds.has(stroke.id))
+  const classified = classifyGlyphGroups(pending.map(toGlyphStroke))
+  const replacements: NeatenReplacement[] = []
+  for (const item of classified) {
+    if (item.kind !== 'classified' || item.alreadyNeat) continue
+    const sources = pending.filter((stroke) => item.strokeIds.includes(stroke.id))
+    const sample = sources[0]
+    if (!sample) continue
+    const neat = neatGlyphInk(item.glyph, item.bounds, { color: sample.color, size: sample.size })
+    const added = shell.replaceStrokes(
+      item.strokeIds,
+      neat.map((stroke) => ({ points: stroke.points, color: stroke.color, size: stroke.size })),
+    )
+    if (added.length === 0) continue
+    replacements.push({ rawIds: item.strokeIds, neatIds: added.map((stroke) => stroke.id) })
+  }
+  return replacements
+}
+
+function toGlyphStroke(stroke: Stroke): GlyphInkStroke {
+  return {
+    id: stroke.id,
+    color: stroke.color,
+    size: stroke.size,
+    points: stroke.points.map((point) => ({ x: point.x, y: point.y })),
+  }
+}
+
+/**
+ * After writing pauses, inspects new strokes and neatens high-confidence
+ * glyphs. The live pointermove path is never involved.
+ */
+export function installAutoNeaten(
+  shell: AppShell,
+  page: AutoNeatenPage,
+  delayMs = AUTO_NEATEN_DELAY_MS,
+): { stop(): void } {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let generation = 0
+  const skipIds = new Set<string>()
+  const replacements: NeatenReplacement[] = []
+
+  const restoreUndoneRawInk = () => {
+    const ids = new Set(shell.page.strokes.map((stroke) => stroke.id))
+    for (const item of replacements) {
+      const rawBack = item.rawIds.every((id) => ids.has(id))
+      const neatGone = item.neatIds.every((id) => !ids.has(id))
+      if (rawBack && neatGone) {
+        for (const id of item.rawIds) skipIds.add(id)
+      }
     }
   }
-  persist = true
-  const mathFeedback = installMathFeedback(shell, page)
-  requestMathCheck = mathFeedback.checkNow
 
-  window.addEventListener(
-    'pagehide',
-    () => {
-      mathFeedback.stop()
-      saver?.flush()
-      page.destroy()
+  const run = (requested: number) => {
+    if (requested !== generation) return
+    if (!page.getAutoNeaten()) return
+    replacements.push(...neatenPageGlyphs(shell, skipIds))
+  }
+
+  const schedule = () => {
+    restoreUndoneRawInk()
+    generation += 1
+    const requested = generation
+    if (timer !== undefined) clearTimeout(timer)
+    timer = setTimeout(() => {
+      run(requested)
+    }, delayMs)
+  }
+
+  const stop = shell.onPageChanged(schedule)
+  return {
+    stop() {
+      stop()
+      if (timer !== undefined) clearTimeout(timer)
     },
-    { once: true },
-  )
+  }
 }
 
 /**
@@ -248,4 +306,51 @@ function safeStore(): ReturnType<typeof browserStore> | undefined {
   } catch {
     return undefined
   }
+}
+
+const root = typeof document === 'undefined' ? null : document.querySelector('#app')
+
+if (root && typeof HTMLElement !== 'undefined' && root instanceof HTMLElement) {
+  const shell = createShell()
+  let requestMathCheck: () => Promise<void> = async () => {}
+  const page = mountStudyPage(root, shell, {
+    onMathCheck() {
+      void requestMathCheck()
+    },
+  })
+
+  const store = safeStore()
+  let persist = false
+  const saver = store
+    ? createDeferredSaver<readonly Stroke[]>((strokes) => {
+        try {
+          saveInk(store, strokes)
+        } catch {
+          // A full or blocked store should not stop drawing.
+        }
+      })
+    : undefined
+  shell.onPageChanged(() => {
+    if (persist) saver?.request(shell.page.strokes)
+  })
+  if (store) {
+    for (const stroke of loadInk(store)) {
+      shell.addStroke(stroke.points, { color: stroke.color, size: stroke.size }, { history: false })
+    }
+  }
+  persist = true
+  const mathFeedback = installMathFeedback(shell, page)
+  requestMathCheck = mathFeedback.checkNow
+  const autoNeaten = installAutoNeaten(shell, page)
+
+  window.addEventListener(
+    'pagehide',
+    () => {
+      autoNeaten.stop()
+      mathFeedback.stop()
+      saver?.flush()
+      page.destroy()
+    },
+    { once: true },
+  )
 }

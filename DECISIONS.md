@@ -139,3 +139,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: `src/checker/calculus.ts` asks `src/math-engine` for the symbolic derivative, integral, simplify, and expand, and uses math.js to sample numeric values and limits. Until SC-025 exports the calculus checks from `src/checker/index.ts`, the calculus tests import `src/checker/calculus.ts` directly. The boundary test allows those two imports.
 - Rationale: ADR-011 already split symbolic calculus onto Nerdamer and numeric checks onto math.js. SC-023 has to call that engine from the checker, and SC-025 is the later task that publishes the functions on the checker index. The check stays synchronous and local.
 - Alternatives considered: Keeping the checker on math.js alone would miss the symbolic simplify that cancels a hole such as `(x^2-1)/(x-1)`. Editing `src/checker/index.ts` in SC-023 would take a file SC-025 already owns. Leaving the boundary test unchanged would fail `npm test` even when the calculus checks themselves were right.
+
+## ADR-018 — Auto-neaten high-confidence glyphs after a pause
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: After the writer pauses, a local stroke classifier inspects newly written glyph groups. Digits `0`–`9`, letters `x y z a b c n t`, and operators `+ - =` are rewritten only at high confidence. `AppShell.replaceStrokes` swaps the raw ink for neat perfect-freehand strokes as one undo step. The Auto-neaten toggle lives in the More menu and starts on. Live `pointermove` painting is unchanged.
+- Rationale: Finn asked for recognized numbers and letters to be cleaned up in place. Doing that after a pause keeps Pencil latency intact. High-confidence-only rewriting avoids turning messy handwriting into the wrong symbol. Neat glyphs stay ordinary strokes, so erase, reload, segmentation, and math checking keep working.
+- Alternatives considered: Running the CoMER line model on every glyph would be slower and would not expose a per-symbol confidence. Rewriting during `pointermove` would fight the live ink path. A new top-bar icon would break the six-tool bar in `UI_SPEC.md`.
