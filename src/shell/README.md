@@ -15,7 +15,8 @@ Import from `src/shell` (this folder's `index.ts`).
 - `CanvasControls.onToolChanged(handler)` keeps the visible pen/eraser control in sync with pointer input
 - `AppShell.page` is the current `NotebookPage`
 - `AppShell.addStroke(points, ink?)` stores one finished stroke and tells listeners
-- `AppShell.undo()`, `redo()`, `clear()`, and `removeStrokes(ids)` edit that ink
+- `AppShell.undo()`, `redo()`, `clear()`, `removeStrokes(ids)`, and `replaceStrokes(ids, replacements)` edit that ink
+- `StudyPage.getAutoNeaten()` reports the More-menu Auto-neaten toggle, which starts on
 - `loadInk(store)` and `saveInk(store, strokes)` keep strokes in `study-copilot.ink`
 - `Point` is `{ x, y, t, pressure }` where `t` is milliseconds since the stroke started and `pressure` defaults to 0.5
 
@@ -33,5 +34,5 @@ The base ink canvas captures Pointer Events from an Apple Pencil, a mouse, and â
 
 - Do not import the checker, the model client, voice, settings, annotations, KaTeX, function-plot, or Nerdamer from files in this folder. The page reports strokes. Another module decides what they mean.
 - Do not read or write API keys.
-- Do not change `AppShell`, `Stroke`, or `Point` without a `DECISIONS.md` entry.
+- Do not change `AppShell`, `Stroke`, or `Point` without a `DECISIONS.md` entry. `replaceStrokes` is the one-step rewrite used by auto-neatening.
 - Leave `src/annotations`, `src/voice`, `src/settings`, `src/api`, and `src/checker` alone.

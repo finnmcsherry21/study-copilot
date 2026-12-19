@@ -9,6 +9,7 @@ export interface StudyPage {
   destroy(): void
   setFeedback(marks: readonly CanvasFeedbackMark[]): void
   setMathStatus(status: MathCheckStatus): void
+  getAutoNeaten(): boolean
 }
 
 export interface StudyPageOptions {
@@ -145,6 +146,16 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     finger.setAttribute('aria-pressed', next ? 'true' : 'false')
     finger.textContent = next ? 'Draw with finger: On' : 'Draw with finger'
   })
+  let autoNeaten = true
+  const autoNeatenButton = toolButton('Auto-neaten', 'Auto-neaten: On')
+  autoNeatenButton.className = 'menu-item'
+  autoNeatenButton.textContent = 'Auto-neaten: On'
+  autoNeatenButton.setAttribute('aria-pressed', 'true')
+  autoNeatenButton.addEventListener('click', () => {
+    autoNeaten = !autoNeaten
+    autoNeatenButton.setAttribute('aria-pressed', autoNeaten ? 'true' : 'false')
+    autoNeatenButton.textContent = autoNeaten ? 'Auto-neaten: On' : 'Auto-neaten: Off'
+  })
   const redo = toolButton('Redo', 'Redo')
   redo.className = 'menu-item'
   redo.addEventListener('click', () => {
@@ -157,7 +168,7 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     shell.clear()
     hide(more)
   })
-  more.append(finger, redo, clear)
+  more.append(finger, autoNeatenButton, redo, clear)
 
   const panel = document.createElement('aside')
   panel.className = 'tutor-panel'
@@ -289,6 +300,9 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     setMathStatus(status) {
       mathStatus.dataset.state = status.state
       mathStatus.textContent = status.message
+    },
+    getAutoNeaten() {
+      return autoNeaten
     },
   }
 }

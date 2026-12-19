@@ -940,3 +940,23 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - Typical stacked equation geometry becomes two lines.
   - A test drives an automatic recognized wrong-step flow through to a feedback mark.
   - `npm run check` passes.
+
+### SC-055 — Auto-neaten recognized letters and numbers
+
+- Module: shell
+- Owner: bob
+- Status: done
+- Priority: P1
+- Type: ui
+- Points: 5
+- Depends: SC-001, SC-022
+- Description: After a short pause, rewrite high-confidence handwritten digits, math letters, and basic operators as neat ink in place.
+- Files in scope: `src/main.ts`, `src/shell/**`, `tests/shell/**`, `src/recognition/**`, `tests/recognition/**`, `tests/auto-neaten.test.ts`, `tests/math-feedback.test.ts`, `index.html`, `DECISIONS.md`, `docs/WRITE_LATENCY.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: Finn asked for automatic letter and number rewriting: if the page recognizes a number, clean it up and make it neat. Live Pencil ink stays on the current fast path. Recognition stays local. The Auto-neaten toggle lives in the existing More menu. Do not edit `src/checker/calculus.ts` or `tests/checker/calculus.test.ts`.
+- Acceptance criteria:
+  - High-confidence digits, letters, and operators rewrite to neat strokes matching position, size, color, and thickness.
+  - Low-confidence or ambiguous ink stays untouched.
+  - Undo restores the original raw strokes; a second undo removes them.
+  - The eraser removes a neatened glyph; turning Auto-neaten off prevents rewriting.
+  - Automatic math checking and live Pencil latency tests still pass.
+  - `npm run check` passes.

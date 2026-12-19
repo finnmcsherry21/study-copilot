@@ -1,5 +1,5 @@
 import { pressureOf } from './pointer-policy'
-import type { AppShell, InputPoint, Stroke, StrokeInk, StrokeOptions } from './types'
+import type { AppShell, InputPoint, ReplacementStroke, Stroke, StrokeInk, StrokeOptions } from './types'
 
 const DEFAULT_COLOR = '#1c1915'
 const DEFAULT_SIZE = 8
@@ -103,6 +103,39 @@ export function createShell(pageId = 'page-1'): AppShell {
       if (removed.length === 0) return
       remember({ added: [], removed })
       notifyChanged()
+    },
+    replaceStrokes(ids: readonly string[], replacements: readonly ReplacementStroke[]) {
+      const idSet = new Set(ids)
+      const removed: Stroke[] = []
+      let insertAt = strokes.length
+      strokes.forEach((stroke, index) => {
+        if (!idSet.has(stroke.id)) return
+        if (removed.length === 0) insertAt = index
+        removed.push(cloneStroke(stroke))
+      })
+      if (removed.length === 0 || replacements.length === 0) return []
+      const kept = strokes.filter((stroke) => !idSet.has(stroke.id))
+      const added = replacements.map((replacement) => {
+        const stroke: Stroke = {
+          id: `stroke-${nextId}`,
+          color: replacement.color,
+          size: replacement.size,
+          points: replacement.points.map((point) => ({
+            x: point.x,
+            y: point.y,
+            t: point.t,
+            pressure: pressureOf(point.pressure),
+          })),
+        }
+        nextId += 1
+        return stroke
+      })
+      kept.splice(Math.min(insertAt, kept.length), 0, ...added)
+      strokes.length = 0
+      strokes.push(...kept)
+      remember({ added: added.map(cloneStroke), removed })
+      notifyChanged()
+      return added.map(cloneStroke)
     },
     onStrokeFinished(handler) {
       finished.add(handler)
