@@ -438,13 +438,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-026 — Draw plots and charts
 
 - Module: plots
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P3
 - Type: ui
 - Points: 5
 - Description: Render a line plot and a simple bar chart into a container, using function-plot for the line.
-- Files in scope: `src/plots/**`, `tests/plots/**`, `WORK_QUEUE.md`
+- Files in scope: `src/plots/**`, `tests/plots/**`, `WORK_QUEUE.md`, `RACE.md`
 - Context: This is future work, not one of the two near-term priorities. `src/plot` already wraps function-plot. This folder draws into a canvas or SVG element the caller provides and does not edit the shell. No chart library besides function-plot.
 - Acceptance criteria:
   - A function returns the points or bars for a line plot and for a bar chart from a list of numbers.
