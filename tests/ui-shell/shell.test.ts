@@ -27,6 +27,10 @@ interface El {
   replaceChildren(...nodes: El[]): void
   querySelector(selector: string): El | null
   querySelectorAll(selector: string): El[]
+  clientWidth: number
+  clientHeight: number
+  width: number
+  height: number
   getContext(kind: string): FakeContext | null
   click(): void
 }
@@ -108,6 +112,10 @@ function createElement(tag: string): El {
     max: '',
     step: '',
     value: '',
+    clientWidth: 800,
+    clientHeight: 600,
+    width: 300,
+    height: 150,
     dataset: {},
     style: {},
     parentElement: null,
@@ -187,7 +195,10 @@ describe('north-star ui shell', () => {
         .querySelectorAll('[role="toolbar"] button')
         .map((button) => button.getAttribute('aria-label'))
       expect(labels).toEqual([...TOP_BAR_TOOLS])
-      expect(root.querySelector('canvas')?.className).toBe('ui-shell-canvas')
+      const canvas = root.querySelector('canvas')
+      expect(canvas?.className).toBe('ui-shell-canvas')
+      expect(canvas?.width).toBe(800)
+      expect(canvas?.height).toBe(600)
       expect(root.querySelector('.ui-shell-page')).not.toBeNull()
       expect(textInputs(root)).toEqual([])
       expect(root.querySelectorAll('textarea, select')).toEqual([])

@@ -315,6 +315,14 @@ export function mountUiShell(root: HTMLElement, options: UiShellOptions = {}): U
     context.fillRect(0, 0, width, height)
   }
 
+  const sizeCanvas = () => {
+    const width = Math.max(1, Math.floor(scroller.clientWidth || canvas.clientWidth || 800))
+    const height = Math.max(1, Math.floor(scroller.clientHeight || canvas.clientHeight || 600))
+    canvas.width = width
+    canvas.height = height
+    paintBlank()
+  }
+
   const clearPage = () => {
     history.length = 0
     history.push('blank')
@@ -329,7 +337,11 @@ export function mountUiShell(root: HTMLElement, options: UiShellOptions = {}): U
   reflectTool()
   reflectSize()
   colorButton.style.color = ink.color
-  paintBlank()
+  sizeCanvas()
+  const onResize = () => {
+    sizeCanvas()
+  }
+  if (typeof window !== 'undefined') window.addEventListener('resize', onResize)
 
   pen.addEventListener('click', () => {
     if (tool === 'pen') {
@@ -382,6 +394,7 @@ export function mountUiShell(root: HTMLElement, options: UiShellOptions = {}): U
 
   return {
     destroy() {
+      if (typeof window !== 'undefined') window.removeEventListener('resize', onResize)
       root.replaceChildren()
     },
     getTool() {

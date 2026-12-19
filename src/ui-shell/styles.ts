@@ -64,6 +64,7 @@ export const UI_SHELL_CSS = `
 .ui-shell-canvas {
   display: block;
   width: 100%;
+  height: 100%;
   min-height: 100%;
   background: #fff;
 }
