@@ -473,13 +473,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: autosave
 - Owner: bob
-- Status: in-progress
+- Status: done
 - Priority: P1
 - Type: persistence
 - Points: 3
 - Depends: SC-016
 - Description: Save the current problem after each checked step without a separate save button.
-- Files in scope: `src/autosave/**`, `tests/autosave/**`, `WORK_QUEUE.md`
+- Files in scope: `src/autosave/**`, `tests/autosave/**`, `WORK_QUEUE.md`, `RACE.md`
 - Context: Depends on SC-016 for the on-device store. Stroke ink already round-trips through `study-copilot.ink` in the shell; this task autosaves the checked problem and should reuse an injected store rather than a second format. It does not import `src/storage` while that folder is owned by another active task, and it does not edit the shell.
 - Acceptance criteria:
   - Recording a checked step writes the problem through the injected store.
