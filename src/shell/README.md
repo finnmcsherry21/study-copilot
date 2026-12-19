@@ -16,7 +16,9 @@ Import from `src/shell` (this folder's `index.ts`).
 - `AppShell.page` is the current `NotebookPage`
 - `AppShell.addStroke(points, ink?)` stores one finished stroke and tells listeners
 - `AppShell.undo()`, `redo()`, `clear()`, `removeStrokes(ids)`, and `replaceStrokes(ids, replacements)` edit that ink
-- `StudyPage.getAutoNeaten()` reports the More-menu Auto-neaten toggle, which starts on
+- `StudyPage.getAutoNeaten()` reports the Auto-neaten toggle, which starts on
+- `StudyPage.getSettings()` reports paper, writing, math, and gesture settings
+- Settings open from More and persist in `study-copilot.settings`
 - `loadInk(store)` and `saveInk(store, strokes)` keep strokes in `study-copilot.ink`
 - `Point` is `{ x, y, t, pressure }` where `t` is milliseconds since the stroke started and `pressure` defaults to 0.5
 

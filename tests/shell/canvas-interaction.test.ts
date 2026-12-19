@@ -8,6 +8,7 @@ interface FakeCanvas {
   style: Record<string, string>
   width: number
   height: number
+  dataset: Record<string, string>
   listeners: Map<string, Listener[]>
   clears: number
   setAttribute(): void
@@ -26,6 +27,7 @@ function createCanvas(): FakeCanvas {
     style: {},
     width: 0,
     height: 0,
+    dataset: {},
     listeners,
     clears: 0,
     setAttribute() {},
@@ -54,11 +56,14 @@ function createCanvas(): FakeCanvas {
         clearRect() {
           canvas.clears += 1
         },
+        fillRect() {},
         fill() {},
         save() {},
         restore() {},
         setLineDash() {},
         beginPath() {},
+        moveTo() {},
+        lineTo() {},
         arc() {},
         ellipse() {},
         stroke() {},
@@ -270,6 +275,59 @@ describe('Pencil writing interaction', () => {
       expect(shell.page.strokes).toHaveLength(1)
       expect(shell.redo()).toBe(true)
       expect(shell.page.strokes).toHaveLength(0)
+      controls.destroy()
+    } finally {
+      environment.restore()
+    }
+  })
+
+  it('changes paper, eraser reach, and gestures from page settings', () => {
+    const environment = installCanvasEnvironment()
+    try {
+      const shell = createShell()
+      const controls = mountNotebookCanvas(environment.container, shell)
+      controls.setPageSettings({
+        ...controls.getPageSettings(),
+        paperStyle: 'lined',
+        paperTone: 'cream',
+        paperSpacing: 'tight',
+        eraserSize: 'small',
+      })
+      expect(environment.canvas.dataset.paperStyle).toBe('lined')
+      expect(environment.canvas.dataset.paperTone).toBe('cream')
+      environment.canvas.dispatch('pointerdown', pen(1, 20, 40))
+      environment.canvas.dispatch('pointermove', pen(1, 80, 40))
+      environment.canvas.dispatch('pointerup', pen(1, 90, 40))
+      expect(shell.page.strokes).toHaveLength(1)
+      controls.setTool('eraser')
+      environment.canvas.dispatch('pointerdown', pen(2, 50, 62))
+      environment.canvas.dispatch('pointerup', pen(2, 50, 62))
+      expect(shell.page.strokes).toHaveLength(1)
+      controls.setPageSettings({ ...controls.getPageSettings(), eraserSize: 'large' })
+      environment.canvas.dispatch('pointerdown', pen(3, 50, 62))
+      environment.canvas.dispatch('pointerup', pen(3, 50, 62))
+      expect(shell.page.strokes).toHaveLength(0)
+      expect(shell.undo()).toBe(true)
+
+      environment.canvas.dispatch('pointerdown', pointer('touch', 11, 40, 40, 12))
+      environment.canvas.dispatch('pointerdown', pointer('touch', 12, 70, 42, 12))
+      environment.canvas.dispatch('pointerup', pointer('touch', 11, 40, 40, 12))
+      environment.canvas.dispatch('pointerup', pointer('touch', 12, 70, 42, 12))
+      expect(shell.page.strokes).toHaveLength(0)
+
+      shell.addStroke(
+        [
+          { x: 12, y: 12, t: 0, pressure: 0.5 },
+          { x: 28, y: 30, t: 10, pressure: 0.5 },
+        ],
+        { color: '#1c1915', size: 8 },
+      )
+      controls.setPageSettings({ ...controls.getPageSettings(), multiFingerGestures: false })
+      environment.canvas.dispatch('pointerdown', pointer('touch', 13, 40, 40, 12))
+      environment.canvas.dispatch('pointerdown', pointer('touch', 14, 70, 42, 12))
+      environment.canvas.dispatch('pointerup', pointer('touch', 13, 40, 40, 12))
+      environment.canvas.dispatch('pointerup', pointer('touch', 14, 70, 42, 12))
+      expect(shell.page.strokes).toHaveLength(1)
       controls.destroy()
     } finally {
       environment.restore()

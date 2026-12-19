@@ -3,6 +3,8 @@ export { latexToCheckerText } from './checker-text'
 export { recognizeMathLine } from './recognize'
 export {
   ALREADY_NEAT_DISTANCE,
+  BALANCED_GLYPH_CONFIDENCE,
+  BALANCED_GLYPH_MARGIN,
   GLYPH_CONFIDENCE_MARGIN,
   HIGH_GLYPH_CONFIDENCE,
   boundsOfStrokes,
@@ -17,6 +19,7 @@ export type {
   ClassifiedGlyph,
   GlyphBounds,
   GlyphClassification,
+  GlyphClassifyOptions,
   GlyphInkStroke,
   UnclassifiedGlyph,
 } from './classify-glyph'

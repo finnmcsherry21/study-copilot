@@ -1,4 +1,14 @@
 import { getStroke } from 'perfect-freehand'
+import {
+  adaptedInkColor,
+  defaultPageSettings,
+  eraserRadiusPx,
+  paperFill,
+  paperRule,
+  paperSpacingPx,
+  strokeRenderOptions,
+  type PageSettings,
+} from './page-settings'
 import { drawsInk, pressureOf, tapGesture } from './pointer-policy'
 import type { AppShell, Point, Stroke } from './types'
 
@@ -12,6 +22,8 @@ export interface CanvasControls {
   getInk(): { color: string; size: number }
   setFingerDraw(enabled: boolean): void
   getFingerDraw(): boolean
+  setPageSettings(settings: PageSettings): void
+  getPageSettings(): PageSettings
   setFeedback(marks: readonly CanvasFeedbackMark[]): void
 }
 
@@ -56,7 +68,8 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   if (!context) throw new Error('This browser cannot create a drawing surface.')
 
   let tool: 'pen' | 'eraser' = 'pen'
-  let fingerDraw = false
+  let settings = defaultPageSettings()
+  let fingerDraw = settings.fingerDraw
   let color = '#1c1915'
   let size = 8
   let gesture:
@@ -95,14 +108,18 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   }
 
   const pathFor = (stroke: Stroke): Path2D | undefined => {
+    const render = strokeRenderOptions(
+      settings,
+      stroke.points.every((point) => point.pressure === 0.5),
+    )
     const outline = getStroke(
       stroke.points.map((point) => [point.x, point.y, point.pressure]),
       {
         size: stroke.size,
-        thinning: 0.55,
-        smoothing: 0.5,
-        streamline: 0.4,
-        simulatePressure: stroke.points.every((point) => point.pressure === 0.5),
+        thinning: render.thinning,
+        smoothing: render.smoothing,
+        streamline: render.streamline,
+        simulatePressure: render.simulatePressure,
         last: true,
       },
     )
@@ -123,7 +140,7 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   const paint = (stroke: Stroke) => {
     const path = pathFor(stroke)
     if (!path) return
-    context.fillStyle = stroke.color
+    context.fillStyle = adaptedInkColor(stroke.color, settings.paperTone)
     context.fill(path)
   }
 
@@ -145,14 +162,50 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     context.restore()
   }
 
+  const eraserRadius = () => eraserRadiusPx(settings.eraserSize)
+
+  const paintPaper = (cssWidth: number, cssHeight: number) => {
+    context.fillStyle = paperFill(settings.paperTone)
+    context.fillRect(0, 0, cssWidth, cssHeight)
+    if (settings.paperStyle === 'blank') return
+    const gap = paperSpacingPx(settings.paperSpacing)
+    context.save()
+    context.strokeStyle = paperRule(settings.paperTone)
+    context.fillStyle = paperRule(settings.paperTone)
+    context.lineWidth = 1
+    if (settings.paperStyle === 'lined' || settings.paperStyle === 'grid') {
+      context.beginPath()
+      for (let y = gap; y < cssHeight; y += gap) {
+        context.moveTo(0, y)
+        context.lineTo(cssWidth, y)
+      }
+      if (settings.paperStyle === 'grid') {
+        for (let x = gap; x < cssWidth; x += gap) {
+          context.moveTo(x, 0)
+          context.lineTo(x, cssHeight)
+        }
+      }
+      context.stroke()
+    } else {
+      for (let y = gap; y < cssHeight; y += gap) {
+        for (let x = gap; x < cssWidth; x += gap) {
+          context.beginPath()
+          context.arc(x, y, 1.15, 0, Math.PI * 2)
+          context.fill()
+        }
+      }
+    }
+    context.restore()
+  }
+
   const paintEraserPreview = () => {
     if (tool !== 'eraser' || !eraserPreview) return
     context.save()
     context.setLineDash([5, 4])
-    context.strokeStyle = '#6d6962'
+    context.strokeStyle = settings.paperTone === 'dark' ? '#d8d2c6' : '#6d6962'
     context.lineWidth = 1.5
     context.beginPath()
-    context.arc(eraserPreview.x, eraserPreview.y, Math.max(size, 10), 0, Math.PI * 2)
+    context.arc(eraserPreview.x, eraserPreview.y, eraserRadius(), 0, Math.PI * 2)
     context.stroke()
     context.restore()
   }
@@ -196,12 +249,19 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     if (canvas.height !== bitmapHeight) canvas.height = bitmapHeight
     context.setTransform(scale, 0, 0, scale, 0, 0)
     context.clearRect(0, 0, cssWidth, cssHeight)
+    paintPaper(cssWidth, cssHeight)
+    if (canvas.dataset) {
+      canvas.dataset.paperStyle = settings.paperStyle
+      canvas.dataset.paperTone = settings.paperTone
+      canvas.dataset.paperSpacing = settings.paperSpacing
+      canvas.dataset.eraserSize = settings.eraserSize
+    }
     const activeEraser = active?.drawing && tool === 'eraser' ? active : undefined
     const erased =
       activeEraser
         ? new Set(
             shell.page.strokes
-              .filter((stroke) => hits(stroke, activeEraser.points, Math.max(size, 10)))
+              .filter((stroke) => hits(stroke, activeEraser.points, eraserRadius()))
               .map((stroke) => stroke.id),
           )
         : undefined
@@ -265,7 +325,7 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
   const commit = (points: Point[]) => {
     if (points.length === 0) return
     if (tool === 'eraser') {
-      const radius = Math.max(size, 10)
+      const radius = eraserRadius()
       const ids = shell.page.strokes.filter((stroke) => hits(stroke, points, radius)).map((stroke) => stroke.id)
       shell.removeStrokes(ids)
       return
@@ -335,7 +395,7 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     if (pair) {
       pinchDistance = distance(pair)
       pan = undefined
-      gesture = undefined
+      if (gesture) gesture.fingers = Math.max(gesture.fingers, touches.size)
     } else {
       pan = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
       gesture = {
@@ -390,7 +450,9 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
       return
     }
     if (touches.size === 0 && gesture) {
-      const action = tapGesture(gesture.fingers, gesture.moved, performance.now() - gesture.started)
+      const action = settings.multiFingerGestures
+        ? tapGesture(gesture.fingers, gesture.moved, performance.now() - gesture.started)
+        : 'none'
       if (action === 'undo') shell.undo()
       if (action === 'redo') shell.redo()
       gesture = undefined
@@ -580,9 +642,19 @@ export function mountNotebookCanvas(container: HTMLElement, shell: AppShell): Ca
     },
     setFingerDraw(enabled) {
       fingerDraw = enabled
+      settings = { ...settings, fingerDraw: enabled }
     },
     getFingerDraw() {
       return fingerDraw
+    },
+    setPageSettings(next) {
+      settings = { ...next }
+      fingerDraw = settings.fingerDraw
+      color = adaptedInkColor(color, settings.paperTone)
+      redraw()
+    },
+    getPageSettings() {
+      return { ...settings }
     },
     setFeedback(marks) {
       feedback = marks.map((mark) => ({ ...mark }))
