@@ -800,14 +800,14 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-047 — Flag a bad line on the canvas
 
 - Module: flags
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: ui
 - Points: 3
 - Depends: SC-046, SC-023
 - Description: Mark a broken handwritten line in place with a subtle red underline or margin mark.
-- Files in scope: `src/flags/**`, `tests/flags/**`, `WORK_QUEUE.md`
+- Files in scope: `src/flags/**`, `tests/flags/**`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Context: This is the last step of real-time math checking. Depends on SC-046 for the line bounds and SC-023 for the check. The mark is not a text box and not a quiz prompt. This folder returns the mark geometry. It does not edit the shell. The caller paints it.
 - Acceptance criteria:
   - A broken line returns one underline or margin mark. An accepted line returns none.
