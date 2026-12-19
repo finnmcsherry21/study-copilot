@@ -422,14 +422,14 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-025 — Publish calculus and linear checks
 
 - Module: checker
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: math
 - Points: 3
 - Depends: SC-023, SC-024
 - Description: Export the calculus and linear checks from the checker index.
-- Files in scope: `src/checker/index.ts`, `WORK_QUEUE.md`
+- Files in scope: `src/checker/index.ts`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Context: Depends on SC-023 and SC-024. Do not start until both of those are done, so the files this index re-exports already exist. This task only edits the public index. Those checks are the Nerdamer calculus path and the math.js matrix path.
 - Acceptance criteria:
   - `src/checker` exports the calculus check and the linear check.
