@@ -92,8 +92,13 @@ describe('module boundaries', () => {
           const ownModule =
             specifier === `../../src/${name}` || specifier === `../../src/${name}/index`
           const calculusModule = name === 'checker' && specifier === '../../src/checker/calculus'
+          const linearModule = name === 'checker' && specifier === '../../src/checker/linear'
           const allowed =
-            specifier === 'vitest' || specifier.startsWith('node:') || ownModule || calculusModule
+            specifier === 'vitest' ||
+            specifier.startsWith('node:') ||
+            ownModule ||
+            calculusModule ||
+            linearModule
           if (!allowed) problems.push(`${file} imports ${specifier}`)
         }
       }

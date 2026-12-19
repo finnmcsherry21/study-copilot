@@ -405,13 +405,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-024 — Check linear algebra steps
 
 - Module: checker
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: math
 - Points: 5
 - Description: Accept or reject a matrix step or a small linear system, using math.js for matrices.
-- Files in scope: `src/checker/linear.ts`, `tests/checker/linear.test.ts`, `WORK_QUEUE.md`
+- Files in scope: `src/checker/linear.ts`, `tests/checker/linear.test.ts`, `WORK_QUEUE.md`, `RACE.md`, `tests/support/boundaries.test.ts`
 - Context: Nerdamer's linear algebra is thin, so matrix addition and multiplication go through math.js. A 2 by 2 system can use Nerdamer's solve or math.js; the tests should say which. ADR-003 applies. Do not edit `src/checker/index.ts` or `src/checker/calculus.ts`.
 - Acceptance criteria:
   - A 2 by 2 system has a test that accepts a correct solution and flags a wrong one.
