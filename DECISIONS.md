@@ -131,3 +131,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: The notebook accepts mouse ink, and a More-menu toggle lets a narrow finger write. Line segmentation clusters full-height glyphs first so ordinary stacked equations stay separate, then attaches short marks. After a pause, the page flags a false numeric line on its own and a broken recognized step between the newest two lines. Empty coalesced pointer samples fall back to the current event so a stroke keeps its points.
 - Rationale: Finn asked for writing, erasing, low latency, local recognition, and automatic wrong-step flags. Typical iPad line spacing was being merged into one line, which blocked recognition. Desktop review also needs a mouse. The free CoMER recognizer stays local.
 - Alternatives considered: Keeping the canvas Pencil-only blocked mouse review and contradicted the original blank-page acceptance line. Leaving the old vertical-gap threshold merged stacked equations. A paid recognizer is out of scope.
+
+## ADR-017 — Calculus checks use the math engine, then math.js
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: `src/checker/calculus.ts` asks `src/math-engine` for the symbolic derivative, integral, simplify, and expand, and uses math.js to sample numeric values and limits. Until SC-025 exports the calculus checks from `src/checker/index.ts`, the calculus tests import `src/checker/calculus.ts` directly. The boundary test allows those two imports.
+- Rationale: ADR-011 already split symbolic calculus onto Nerdamer and numeric checks onto math.js. SC-023 has to call that engine from the checker, and SC-025 is the later task that publishes the functions on the checker index. The check stays synchronous and local.
+- Alternatives considered: Keeping the checker on math.js alone would miss the symbolic simplify that cancels a hole such as `(x^2-1)/(x-1)`. Editing `src/checker/index.ts` in SC-023 would take a file SC-025 already owns. Leaving the boundary test unchanged would fail `npm test` even when the calculus checks themselves were right.

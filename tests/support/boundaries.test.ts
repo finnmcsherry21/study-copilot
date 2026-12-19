@@ -44,6 +44,9 @@ function specifiers(source: string): string[] {
 
 function allowedPackage(moduleName: string, specifier: string): boolean {
   if (moduleName === 'checker' && specifier === 'mathjs') return true
+  if (moduleName === 'checker' && (specifier === '../math-engine' || specifier === '../math-engine/index')) {
+    return true
+  }
   if (moduleName === 'recognition' && specifier === 'ink-on/core') return true
   if (moduleName === 'shell' && specifier === 'perfect-freehand') return true
   if (moduleName === 'render' && (specifier === 'katex' || specifier.startsWith('katex/'))) return true
@@ -88,7 +91,9 @@ describe('module boundaries', () => {
         for (const specifier of specifiers(readFileSync(file, 'utf8'))) {
           const ownModule =
             specifier === `../../src/${name}` || specifier === `../../src/${name}/index`
-          const allowed = specifier === 'vitest' || specifier.startsWith('node:') || ownModule
+          const calculusModule = name === 'checker' && specifier === '../../src/checker/calculus'
+          const allowed =
+            specifier === 'vitest' || specifier.startsWith('node:') || ownModule || calculusModule
           if (!allowed) problems.push(`${file} imports ${specifier}`)
         }
       }
