@@ -389,13 +389,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-023 — Check calculus steps
 
 - Module: checker
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: math
 - Points: 5
 - Description: Check a derivative, an integral, a limit, and a pair of consecutive lines with Nerdamer.
-- Files in scope: `src/checker/calculus.ts`, `tests/checker/calculus.test.ts`, `WORK_QUEUE.md`
+- Files in scope: `src/checker/calculus.ts`, `tests/checker/calculus.test.ts`, `WORK_QUEUE.md`, `RACE.md`, `tests/support/boundaries.test.ts`, `DECISIONS.md`
 - Context: Use `src/math-engine` (Nerdamer) for the symbolic step. math.js stays the numeric checker. A derivative, an integral, and a limit each need a test that accepts a correct line and flags a wrong one, and a pair of consecutive lines needs the same. The check stays synchronous and local. Do not edit `src/checker/index.ts`. The mark on the canvas waits for line segmentation.
 - Acceptance criteria:
   - A derivative step, an integral step, and a limit step each have a test that accepts a correct line and flags a wrong one.

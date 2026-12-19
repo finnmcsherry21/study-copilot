@@ -123,3 +123,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: The shell coalesces canvas repaints to display frames and only reallocates its bitmap after a real size change. A new Pencil contact commits a stale active stroke if Safari lost its terminal event. The co-pilot exposes a local **Check latest math** action and its exact state (needs ink, reading, unreadable, correct, broken, or unavailable); it never shows a placeholder as though checking had occurred.
 - Rationale: The writing surface is the product's first responsibility. Rebuilding a high-resolution canvas for every Pencil sample can make a student wait before beginning the next letter. A clear visible check state gives useful feedback even when handwritten recognition cannot read the current ink, without sending notes to a service or fabricating an answer.
 - Alternatives considered: Keeping the placeholder tutor copy hid the difference between a feature that was planned and a feature that actually ran. Running recognition synchronously before accepting the next pointer contact risks the exact iPad interruption Finn reported. A hosted OCR fallback would add a key, a network dependency, and a privacy change to the core notebook path.
+
+## ADR-016 — Calculus checks use the math engine, then math.js
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: `src/checker/calculus.ts` asks `src/math-engine` for the symbolic derivative, integral, simplify, and expand, and uses math.js to sample numeric values and limits. Until SC-025 exports the calculus checks from `src/checker/index.ts`, the calculus tests import `src/checker/calculus.ts` directly. The boundary test allows those two imports.
+- Rationale: ADR-011 already split symbolic calculus onto Nerdamer and numeric checks onto math.js. SC-023 has to call that engine from the checker, and SC-025 is the later task that publishes the functions on the checker index. The check stays synchronous and local.
+- Alternatives considered: Keeping the checker on math.js alone would miss the symbolic simplify that cancels a hole such as `(x^2-1)/(x-1)`. Editing `src/checker/index.ts` in SC-023 would take a file SC-025 already owns. Leaving the boundary test unchanged would fail `npm test` even when the calculus checks themselves were right.
