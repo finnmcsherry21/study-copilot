@@ -544,13 +544,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-032 — Read the page into a prompt
 
 - Module: page-context
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P3
 - Type: voice
 - Points: 5
 - Description: Turn the lines and marks on the page into a prompt the model can read.
-- Files in scope: `src/page-context/**`, `tests/page-context/**`, `WORK_QUEUE.md`
+- Files in scope: `src/page-context/**`, `tests/page-context/**`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Context: When Finn asks what to do next, the tutor needs the work that is already on the page. This folder formats lines, a units note, and any text marks into one prompt. It does not call the model. Depends on SC-001 only for live strokes; the function takes plain text the caller already read.
 - Acceptance criteria:
   - Given two lines and a mark, the prompt contains both lines and the mark text.
