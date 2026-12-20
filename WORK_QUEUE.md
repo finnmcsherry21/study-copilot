@@ -544,8 +544,8 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-032 — Read the page into a prompt
 
 - Module: page-context
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: in-progress
 - Priority: P3
 - Type: voice
 - Points: 5
