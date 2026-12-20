@@ -55,13 +55,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-002 — Paint marks on an overlay
 
 - Module: annotations
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P3
 - Type: ui
 - Points: 3
 - Description: Paint circle and text marks on an overlay above the page.
-- Files in scope: `src/annotations/**`, `tests/annotations/**`, `WORK_QUEUE.md`
+- Files in scope: `src/annotations/**`, `tests/annotations/**`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Acceptance criteria:
   - A function in this folder draws the current marks onto a canvas, including circle marks.
   - Tests cover the bookkeeping without Safari.
