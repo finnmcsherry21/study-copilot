@@ -17,6 +17,11 @@ export interface HttpTransport {
     body: unknown,
     headers: Record<string, string>,
   ): Promise<unknown>
+  postStream(
+    url: string,
+    body: unknown,
+    headers: Record<string, string>,
+  ): AsyncIterable<string>
 }
 
 export interface ModelProvider {

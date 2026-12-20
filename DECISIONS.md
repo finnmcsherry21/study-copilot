@@ -187,3 +187,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: `src/page-context` takes lines, an optional units note, and text marks the caller already read, and returns one prompt string. An empty page returns a prompt that says the page is empty. The folder does not import the shell, annotations, or the model client, and it does not call the network.
 - Rationale: SC-033 needs a stable page prompt before it can ask for the next step. Keeping recognition and painting outside this folder preserves ADR-008 and lets the formatter ship while other agents own those modules.
 - Alternatives considered: Reading strokes or marks inside this folder would import modules other tasks still own. Calling the model here would skip the single client in ADR-005. Leaving the prompt shape to each caller would make the later tutor task guess at the page.
+
+## ADR-024 — Live model replies stream through HttpTransport
+
+- Date: 2026-12-20
+- Status: accepted
+- Decision: `HttpTransport` gains `postStream`, which yields raw response-body text pieces. The live OpenAI-compatible provider's `completeStream` posts `stream: true`, parses server-sent events across chunk boundaries, and yields each text delta. The stub provider still answers with one chunk, no key, and no network. Tests inject a fake transport and never call a real host.
+- Rationale: ADR-005 already made `src/api` the only model door and `HttpTransport` the test seam. Streaming needs that same seam so a reply can appear after the error mark without putting `fetch` in tests or in another module. Buffering incomplete SSE lines keeps a split `data:` event from dropping tokens.
+- Alternatives considered: Yielding the whole `complete()` reply as one chunk was the previous live behavior and hid streaming. Parsing SSE inside the transport would mix HTTP with provider protocol. Adding an SDK would be a new dependency for a job `fetch` already does.
