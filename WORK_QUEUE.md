@@ -55,13 +55,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-002 — Paint marks on an overlay
 
 - Module: annotations
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P3
 - Type: ui
 - Points: 3
 - Description: Paint circle and text marks on an overlay above the page.
-- Files in scope: `src/annotations/**`, `tests/annotations/**`, `WORK_QUEUE.md`
+- Files in scope: `src/annotations/**`, `tests/annotations/**`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Acceptance criteria:
   - A function in this folder draws the current marks onto a canvas, including circle marks.
   - Tests cover the bookkeeping without Safari.
@@ -105,13 +105,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-005 — Stream the live model reply
 
 - Module: api
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P3
 - Type: infra
 - Points: 3
 - Description: Stream the live model reply through the injected HTTP transport.
-- Files in scope: `src/api/**`, `tests/api/**`, `WORK_QUEUE.md`
+- Files in scope: `src/api/**`, `tests/api/**`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Acceptance criteria:
   - `completeStream` on the live provider yields chunks from a streaming response via the injected `HttpTransport`.
   - The stub provider still answers with no key and no network.
@@ -389,13 +389,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-023 — Check calculus steps
 
 - Module: checker
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: math
 - Points: 5
 - Description: Check a derivative, an integral, a limit, and a pair of consecutive lines with Nerdamer.
-- Files in scope: `src/checker/calculus.ts`, `tests/checker/calculus.test.ts`, `WORK_QUEUE.md`
+- Files in scope: `src/checker/calculus.ts`, `tests/checker/calculus.test.ts`, `WORK_QUEUE.md`, `RACE.md`, `tests/support/boundaries.test.ts`, `DECISIONS.md`
 - Context: Use `src/math-engine` (Nerdamer) for the symbolic step. math.js stays the numeric checker. A derivative, an integral, and a limit each need a test that accepts a correct line and flags a wrong one, and a pair of consecutive lines needs the same. The check stays synchronous and local. Do not edit `src/checker/index.ts`. The mark on the canvas waits for line segmentation.
 - Acceptance criteria:
   - A derivative step, an integral step, and a limit step each have a test that accepts a correct line and flags a wrong one.
@@ -405,13 +405,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-024 — Check linear algebra steps
 
 - Module: checker
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: math
 - Points: 5
 - Description: Accept or reject a matrix step or a small linear system, using math.js for matrices.
-- Files in scope: `src/checker/linear.ts`, `tests/checker/linear.test.ts`, `WORK_QUEUE.md`
+- Files in scope: `src/checker/linear.ts`, `tests/checker/linear.test.ts`, `WORK_QUEUE.md`, `RACE.md`, `tests/support/boundaries.test.ts`
 - Context: Nerdamer's linear algebra is thin, so matrix addition and multiplication go through math.js. A 2 by 2 system can use Nerdamer's solve or math.js; the tests should say which. ADR-003 applies. Do not edit `src/checker/index.ts` or `src/checker/calculus.ts`.
 - Acceptance criteria:
   - A 2 by 2 system has a test that accepts a correct solution and flags a wrong one.
@@ -422,14 +422,14 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-025 — Publish calculus and linear checks
 
 - Module: checker
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: math
 - Points: 3
 - Depends: SC-023, SC-024
 - Description: Export the calculus and linear checks from the checker index.
-- Files in scope: `src/checker/index.ts`, `WORK_QUEUE.md`
+- Files in scope: `src/checker/index.ts`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Context: Depends on SC-023 and SC-024. Do not start until both of those are done, so the files this index re-exports already exist. This task only edits the public index. Those checks are the Nerdamer calculus path and the math.js matrix path.
 - Acceptance criteria:
   - `src/checker` exports the calculus check and the linear check.
@@ -438,13 +438,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-026 — Draw plots and charts
 
 - Module: plots
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P3
 - Type: ui
 - Points: 5
 - Description: Render a line plot and a simple bar chart into a container, using function-plot for the line.
-- Files in scope: `src/plots/**`, `tests/plots/**`, `WORK_QUEUE.md`
+- Files in scope: `src/plots/**`, `tests/plots/**`, `WORK_QUEUE.md`, `RACE.md`
 - Context: This is future work, not one of the two near-term priorities. `src/plot` already wraps function-plot. This folder draws into a canvas or SVG element the caller provides and does not edit the shell. No chart library besides function-plot.
 - Acceptance criteria:
   - A function returns the points or bars for a line plot and for a bar chart from a list of numbers.
@@ -472,14 +472,14 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-028 — Autosave the session
 
 - Module: autosave
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P1
 - Type: persistence
 - Points: 3
 - Depends: SC-016
 - Description: Save the current problem after each checked step without a separate save button.
-- Files in scope: `src/autosave/**`, `tests/autosave/**`, `WORK_QUEUE.md`
+- Files in scope: `src/autosave/**`, `tests/autosave/**`, `WORK_QUEUE.md`, `RACE.md`
 - Context: Depends on SC-016 for the on-device store. Stroke ink already round-trips through `study-copilot.ink` in the shell; this task autosaves the checked problem and should reuse an injected store rather than a second format. It does not import `src/storage` while that folder is owned by another active task, and it does not edit the shell.
 - Acceptance criteria:
   - Recording a checked step writes the problem through the injected store.
@@ -544,13 +544,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-032 — Read the page into a prompt
 
 - Module: page-context
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P3
 - Type: voice
 - Points: 5
 - Description: Turn the lines and marks on the page into a prompt the model can read.
-- Files in scope: `src/page-context/**`, `tests/page-context/**`, `WORK_QUEUE.md`
+- Files in scope: `src/page-context/**`, `tests/page-context/**`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Context: When Finn asks what to do next, the tutor needs the work that is already on the page. This folder formats lines, a units note, and any text marks into one prompt. It does not call the model. Depends on SC-001 only for live strokes; the function takes plain text the caller already read.
 - Acceptance criteria:
   - Given two lines and a mark, the prompt contains both lines and the mark text.
@@ -643,14 +643,14 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-038 — North-star UI shell: minimalist top bar, tutor toggle, subject modes
 
 - Module: ui
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: ui
 - Points: 5
 - Depends: SC-001
 - Description: Hold the north-star page: a full-page blank canvas and exactly six top-bar tools (pen, eraser, color, thickness, undo, co-pilot), with the tutor as a side panel.
-- Files in scope: `src/ui-shell/**`, `tests/ui-shell/**`, `WORK_QUEUE.md`
+- Files in scope: `src/ui-shell/**`, `tests/ui-shell/**`, `WORK_QUEUE.md`, `RACE.md`
 - Context: Depends on SC-001, which is done. SC-039 shipped the first page that follows `UI_SPEC.md`. This task is the design every later ui task has to follow: no quiz prompts, no text fields, and no extra tool icons. Color and thickness may also open from the pen. Subject modes (math, writing, plotting, coding) live in the co-pilot panel. Further chrome goes in this folder and must not edit `src/shell` until this task lists it. Engineering and the other stretch modes are P3 and are not part of this bar.
 - Acceptance criteria:
   - The live page shows only pen, eraser, color, thickness, undo, and the co-pilot toggle, plus the one More menu from `UI_SPEC.md`.
@@ -800,14 +800,14 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-047 — Flag a bad line on the canvas
 
 - Module: flags
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P0
 - Type: ui
 - Points: 3
 - Depends: SC-046, SC-023
 - Description: Mark a broken handwritten line in place with a subtle red underline or margin mark.
-- Files in scope: `src/flags/**`, `tests/flags/**`, `WORK_QUEUE.md`
+- Files in scope: `src/flags/**`, `tests/flags/**`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Context: This is the last step of real-time math checking. Depends on SC-046 for the line bounds and SC-023 for the check. The mark is not a text box and not a quiz prompt. This folder returns the mark geometry. It does not edit the shell. The caller paints it.
 - Acceptance criteria:
   - A broken line returns one underline or margin mark. An accepted line returns none.
@@ -921,4 +921,61 @@ An edit to this file becomes visible to other agents only after its branch is pu
   - Pen moves do not request a full-page redraw while the Pencil remains down.
   - Pen-up redraws committed ink; eraser preview remains correct.
   - An interaction test protects the live-ink fast path.
+  - `npm run check` passes.
+
+### SC-054 — Trigger automatic wrong-step flags from normal handwriting lines
+
+- Module: math
+- Owner: bob
+- Status: done
+- Priority: P0
+- Type: math
+- Points: 5
+- Depends: SC-046, SC-022, SC-051
+- Description: Make normal iPad-spaced handwritten equations reach local recognition and flag a recognized wrong second line automatically.
+- Note: Reclaimed from a stalled Codex claim. Stacked-line segmentation, mouse and optional finger writing, empty coalesced-event fallback, eraser hit geometry, numeric false-line flags, and automatic recognized-step marks landed together so the five notebook basics can be checked on one page.
+- Files in scope: `src/main.ts`, `src/segment/**`, `tests/segment/**`, `tests/math-feedback.test.ts`, `src/shell/**`, `tests/shell/**`, `src/recognition/**`, `tests/recognition/**`, `src/checker/algebra.ts`, `src/checker/index.ts`, `src/checker/README.md`, `tests/checker/algebra.test.ts`, `index.html`, `UI_SPEC.md`, `DECISIONS.md`, `docs/WRITE_LATENCY.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: The checker only runs after segmentation finds two lines. Its geometry must distinguish typical stacked iPad equations while retaining superscripts and fractions on their original equation line. The automated flow must prove a recognized wrong second line receives an in-page flag without pressing the Math Check button. This reclaim also covers the writing, erasing, latency, and recognition basics those flags depend on.
+- Acceptance criteria:
+  - Typical stacked equation geometry becomes two lines.
+  - A test drives an automatic recognized wrong-step flow through to a feedback mark.
+  - `npm run check` passes.
+
+### SC-055 — Auto-neaten recognized letters and numbers
+
+- Module: shell
+- Owner: bob
+- Status: done
+- Priority: P1
+- Type: ui
+- Points: 5
+- Depends: SC-001, SC-022
+- Description: After a short pause, rewrite high-confidence handwritten digits, math letters, and basic operators as neat ink in place.
+- Files in scope: `src/main.ts`, `src/shell/**`, `tests/shell/**`, `src/recognition/**`, `tests/recognition/**`, `tests/auto-neaten.test.ts`, `tests/math-feedback.test.ts`, `index.html`, `DECISIONS.md`, `docs/WRITE_LATENCY.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: Finn asked for automatic letter and number rewriting: if the page recognizes a number, clean it up and make it neat. Live Pencil ink stays on the current fast path. Recognition stays local. The Auto-neaten toggle lives in the existing More menu. Do not edit `src/checker/calculus.ts` or `tests/checker/calculus.test.ts`.
+- Acceptance criteria:
+  - High-confidence digits, letters, and operators rewrite to neat strokes matching position, size, color, and thickness.
+  - Low-confidence or ambiguous ink stays untouched.
+  - Undo restores the original raw strokes; a second undo removes them.
+  - The eraser removes a neatened glyph; turning Auto-neaten off prevents rewriting.
+  - Automatic math checking and live Pencil latency tests still pass.
+  - `npm run check` passes.
+
+### SC-056 — Customizable notebook settings
+
+- Module: shell
+- Owner: bob
+- Status: done
+- Priority: P1
+- Type: ui
+- Points: 5
+- Depends: SC-039, SC-054, SC-055
+- Description: Open a sectioned Settings sheet from More and let the student change paper, writing, math, and gesture options with live preview and on-device persistence.
+- Files in scope: `src/main.ts`, `src/shell/**`, `tests/shell/**`, `src/recognition/**`, `tests/recognition/**`, `tests/auto-neaten.test.ts`, `tests/math-feedback.test.ts`, `index.html`, `DECISIONS.md`, `docs/WRITE_LATENCY.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
+- Context: Finn asked for a more customizable settings page. The six-tool bar and `UI_SPEC.md` stay as they are: Settings opens from the existing More menu as a sheet, with no extra top-bar icons. Paper, ink response, eraser size, auto-neaten timing, automatic math flags, and gestures apply immediately and persist in `localStorage`. Settings writes stay off the live Pencil `pointermove` path. `src/settings` stays the copilot-toggle module owned by SC-004.
+- Acceptance criteria:
+  - More opens Settings without adding a top-bar icon.
+  - Paper style, tone, spacing, eraser size, stroke response, smoothing, auto-neaten delay and strictness, automatic math checking, and multi-finger gestures change page behavior and survive a reload.
+  - Reset restores defaults and leaves strokes on the page.
+  - Live Pencil latency tests still pass.
   - `npm run check` passes.

@@ -53,4 +53,36 @@ describe('app shell', () => {
     expect(shell.page.strokes[0]?.color).toBe('#2457d6')
     expect(shell.page.strokes[0]?.size).toBe(14)
   })
+
+  it('undoes a stroke replacement back to the original ink', () => {
+    const shell = createShell()
+    const raw = shell.addStroke(
+      [
+        { x: 1, y: 1, t: 0 },
+        { x: 8, y: 9, t: 12 },
+      ],
+      { color: '#d23b3b', size: 11 },
+    )
+    const neat = shell.replaceStrokes(
+      [raw.id],
+      [
+        {
+          color: '#d23b3b',
+          size: 11,
+          points: [
+            { x: 2, y: 2, t: 0 },
+            { x: 2, y: 10, t: 12 },
+          ],
+        },
+      ],
+    )
+    expect(neat).toHaveLength(1)
+    expect(shell.page.strokes[0]?.id).toBe(neat[0]?.id)
+    expect(shell.undo()).toBe(true)
+    expect(shell.page.strokes).toHaveLength(1)
+    expect(shell.page.strokes[0]?.id).toBe(raw.id)
+    expect(shell.page.strokes[0]?.points[1]?.x).toBe(8)
+    expect(shell.undo()).toBe(true)
+    expect(shell.page.strokes).toHaveLength(0)
+  })
 })

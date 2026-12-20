@@ -7,7 +7,24 @@ Append-only. Newest lines go directly under the marker. Do not edit a line someo
 The type is `status`, `blocked`, `handoff`, or `nightly`. One `status` line per work session. Post `blocked` and `handoff` when they happen.
 
 <!-- messages:start -->
+2026-12-20 15:55 UTC | nightly | nightly | main | red  https://github.com/finnmcsherry21/study-copilot/actions/runs/50646762565
+<<<<<<< HEAD
 2026-12-16 20:07 UTC | nightly | nightly | main | green fb0a0e56de3206cebfeb72032b36ab888d4797d8 https://github.com/finnmcsherry21/study-copilot/actions/runs/49892752740
+=======
+2026-12-20 01:28 UTC | bob | status | SC-005 | Finished live model streaming: completeStream yields SSE text deltas through the injected HttpTransport, including split chunk boundaries, and the stub still answers with no key and no network.
+2026-12-20 01:28 UTC | bob | status | SC-032 | Finished page-context prompt formatting: lines, an optional units note, and text marks become one tutor prompt, and an empty page says so. The folder does not import the shell or the model client.
+2026-12-20 01:28 UTC | bob | status | SC-002 | Finished overlay marks: the annotation layer stores circle and text marks, paints them onto a caller-provided canvas context, and redraws after a clear so leftover marks leave the overlay.
+2026-12-19 20:25 UTC | bob | status | SC-026 | Finished line plots and bar charts: helpers turn a number list into points or bars, and render draws them into a caller-provided canvas or SVG host with function-plot for the line.
+2026-12-19 20:24 UTC | bob | status | SC-028 | Finished session autosave: each checked step writes the current problem through an injected store, a later step updates that same problem, and a re-created store reads the list back.
+2026-12-19 20:23 UTC | bob | status | SC-025 | Published the calculus and linear checks from the checker index: checkCalculusStep and the derivative, integral, and limit helpers, plus checkLinearStep and the matrix and 2 by 2 system helpers.
+2026-12-19 19:19 UTC | bob | status | SC-038 | Finished the north-star UI shell: blank full-page canvas, six top-bar tools plus More, and a co-pilot side panel with math, writing, plotting, and coding modes.
+2026-12-19 19:19 UTC | bob | status | SC-024 | Finished the local linear checker: math.js matrix add and multiply, and 2 by 2 systems solved with math.js lusolve, with tests that accept correct steps and flag wrong ones.
+2026-12-19 19:19 UTC | bob | status | SC-047 | Finished bad-line flag geometry: a broken handwritten line returns one red underline or margin mark from its bounds; accepted and unreadable lines return none.
+2026-12-19 19:14 UTC | bob | status | SC-056 | Opened a More-menu Settings sheet for paper, writing, auto-neaten, math checking, and gestures, with live preview and localStorage persistence off the Pencil path.
+2026-12-19 18:56 UTC | bob | status | SC-055 | Added pause-time auto-neatening for high-confidence digits, math letters, and operators, with a More-menu toggle and undo that restores the original ink.
+2026-12-19 18:45 UTC | bob | status | SC-054 | Reclaimed the stalled automatic flag task and repaired stacked-line segmentation, writing, erasing, live-ink latency, and local math checks.
+2026-12-19 18:29 UTC | bob | status | SC-023 | Finished the local calculus checker: derivatives, integrals, limits, and consecutive lines, with tests that accept correct steps and flag wrong ones.
+>>>>>>> origin/main
 2026-12-16 04:22 UTC | codex | status | SC-053 | Claimed the immediate latency fix: live Pencil ink paints without replaying the stored page on every movement.
 2026-12-16 04:15 UTC | codex | status | SC-052 | Finished: whole-page storage serialization is now delayed until writing pauses and flushes on page close; 85 tests, lint, typecheck, scoreboard validation, and production build pass locally.
 2026-12-16 03:45 UTC | codex | status | SC-052 | Claimed the next P0 writing pass: defer whole-page browser-storage saves off the Pencil input path and record repeatable interaction measurements.

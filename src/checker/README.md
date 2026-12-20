@@ -14,6 +14,7 @@ Two checks ship in this stub:
 Import from `src/checker`.
 
 - `checkAlgebraStep(previous, next)` compares two equation strings
+- `checkEquation(equation)` flags a false numeric identity such as `2 + 2 = 5`
 - `checkUnits(expression)` combines one quantity
 - Both return `{ ok, issues }`
 - `ok: true` means `issues` is empty
@@ -46,5 +47,5 @@ Working for the sample algebra and units cases. Handwriting is not recognized he
 
 - Do not import the shell, annotations, voice, settings, or the model client. Return a result. Let the caller place the circle.
 - Do not send student work to the network from this folder.
-- Do not change `checkAlgebraStep`, `checkUnits`, or `CheckResult` without a `DECISIONS.md` entry.
+- Do not change `checkAlgebraStep`, `checkEquation`, `checkUnits`, or `CheckResult` without a `DECISIONS.md` entry.
 - Do not edit other module folders. Checker tests live in `tests/checker` and may be updated in a checker pull request.

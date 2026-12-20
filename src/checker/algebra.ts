@@ -322,3 +322,18 @@ export function checkAlgebraStep(previous: string, next: string): CheckResult {
 
   return sameResidual(before, after) ? pass() : fail(BROKEN_MESSAGE, 'algebra')
 }
+
+/**
+ * Judge one equation on its own. A numeric identity such as `2 + 2 = 4` holds
+ * and `2 + 2 = 5` does not. An equation that still contains a variable is
+ * left for the two-line step check, because `2x + 3 = 7` is a problem to
+ * solve rather than a false arithmetic claim.
+ */
+export function checkEquation(equation: string): CheckResult {
+  const residual = residualOf(equation)
+  if (!residual) {
+    return fail(`Could not read the line. ${SYNTAX_MESSAGE}`, 'syntax')
+  }
+  if (residual.variables.length > 0) return pass()
+  return isZero(residual) ? pass() : fail(BROKEN_MESSAGE, 'algebra')
+}

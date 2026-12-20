@@ -3,16 +3,42 @@ import {
   type CanvasControls,
   type CanvasFeedbackMark,
 } from './mount-notebook-canvas'
+import {
+  adaptedInkColor,
+  browserSettingsStore,
+  defaultPageSettings,
+  loadPageSettings,
+  neatenDelayMs,
+  patchPageSettings,
+  savePageSettings,
+  type EraserSize,
+  type NeatenDelay,
+  type NeatenStrictness,
+  type PageSettings,
+  type PaperSpacing,
+  type PaperStyle,
+  type PaperTone,
+  type SettingsStore,
+  type SmoothingLevel,
+  type StrokeResponse,
+} from './page-settings'
 import type { AppShell } from './types'
 
 export interface StudyPage {
   destroy(): void
   setFeedback(marks: readonly CanvasFeedbackMark[]): void
   setMathStatus(status: MathCheckStatus): void
+  getAutoNeaten(): boolean
+  getAutoNeatenDelayMs(): number
+  getAutoNeatenStrictness(): NeatenStrictness
+  getAutoMathCheck(): boolean
+  getSettings(): PageSettings
+  onSettingsChanged(handler: (settings: PageSettings) => void): () => void
 }
 
 export interface StudyPageOptions {
   onMathCheck?: () => void
+  settingsStore?: SettingsStore
 }
 
 /** The visible state of the local checker. It never contains an AI guess. */
@@ -65,11 +91,38 @@ function isHidden(element: HTMLElement): boolean {
   return element.hasAttribute('hidden')
 }
 
+function choiceButton(label: string): HTMLButtonElement {
+  const button = toolButton(label, label)
+  button.className = 'settings-choice'
+  button.textContent = label
+  return button
+}
+
+function section(title: string): HTMLElement {
+  const block = document.createElement('section')
+  block.className = 'settings-section'
+  const heading = document.createElement('h2')
+  heading.className = 'settings-heading'
+  heading.textContent = title
+  block.append(heading)
+  return block
+}
+
+function choiceRow(): HTMLElement {
+  const row = document.createElement('div')
+  row.className = 'settings-choices'
+  return row
+}
+
 /**
  * Blank handwriting page. The only chrome is the top bar: pen, eraser, color,
  * thickness, undo, co-pilot, and one More menu for everything else.
  */
 export function mountStudyPage(root: HTMLElement, shell: AppShell, options: StudyPageOptions = {}): StudyPage {
+  const store = options.settingsStore ?? browserSettingsStore()
+  let settings = loadPageSettings(store)
+  const listeners = new Set<(settings: PageSettings) => void>()
+
   const page = document.createElement('div')
   page.className = 'study-page'
 
@@ -136,13 +189,141 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
   more.setAttribute('aria-label', 'More')
   hide(more)
 
+  const settingsItem = toolButton('Settings', 'Settings')
+  settingsItem.className = 'menu-item'
+  settingsItem.textContent = 'Settings'
+  const redo = toolButton('Redo', 'Redo')
+  redo.className = 'menu-item'
+  redo.addEventListener('click', () => {
+    shell.redo()
+    hide(more)
+  })
   const clear = toolButton('Clear page', 'Clear page')
   clear.className = 'menu-item'
   clear.addEventListener('click', () => {
     shell.clear()
     hide(more)
   })
-  more.append(clear)
+  more.append(settingsItem, redo, clear)
+
+  const sheet = document.createElement('aside')
+  sheet.className = 'settings-sheet'
+  sheet.setAttribute('role', 'dialog')
+  sheet.setAttribute('aria-label', 'Settings')
+  hide(sheet)
+
+  const sheetTitle = document.createElement('p')
+  sheetTitle.className = 'settings-title'
+  sheetTitle.textContent = 'Settings'
+  const sheetCopy = document.createElement('p')
+  sheetCopy.className = 'settings-copy'
+  sheetCopy.textContent = 'Changes apply immediately and stay on this device.'
+  const closeSettings = toolButton('Close settings', 'Done')
+  closeSettings.className = 'settings-close'
+  closeSettings.textContent = 'Done'
+
+  const paperSection = section('Paper & Appearance')
+  const styleRow = choiceRow()
+  const toneRow = choiceRow()
+  const spacingRow = choiceRow()
+  const styleButtons = bindChoices<PaperStyle>(styleRow, [
+    ['blank', 'Blank', 'Paper: Blank'],
+    ['lined', 'Lined', 'Paper: Lined'],
+    ['grid', 'Grid', 'Paper: Grid'],
+    ['dot', 'Dot grid', 'Paper: Dot grid'],
+  ], (paperStyle) => applyPatch({ paperStyle }))
+  const toneButtons = bindChoices<PaperTone>(toneRow, [
+    ['white', 'White', 'Tone: White'],
+    ['cream', 'Warm cream', 'Tone: Warm cream'],
+    ['dark', 'Soft dark', 'Tone: Soft dark'],
+  ], (paperTone) => applyPatch({ paperTone }))
+  const spacingButtons = bindChoices<PaperSpacing>(spacingRow, [
+    ['tight', 'Tight', 'Spacing: Tight'],
+    ['normal', 'Normal', 'Spacing: Normal'],
+    ['wide', 'Wide', 'Spacing: Wide'],
+  ], (paperSpacing) => applyPatch({ paperSpacing }))
+  paperSection.append(label('Paper style'), styleRow, label('Paper tone'), toneRow, label('Grid / line spacing'), spacingRow)
+
+  const writingSection = section('Writing & Eraser')
+  const finger = toggleButton('Draw with finger')
+  finger.addEventListener('click', () => applyPatch({ fingerDraw: !settings.fingerDraw }))
+  const responseRow = choiceRow()
+  const smoothingRow = choiceRow()
+  const eraserRow = choiceRow()
+  const responseButtons = bindChoices<StrokeResponse>(responseRow, [
+    ['natural', 'Natural', 'Stroke: Natural'],
+    ['uniform', 'Uniform width', 'Stroke: Uniform width'],
+  ], (strokeResponse) => applyPatch({ strokeResponse }))
+  const smoothingButtons = bindChoices<SmoothingLevel>(smoothingRow, [
+    ['crisp', 'Crisp', 'Smoothing: Crisp'],
+    ['balanced', 'Balanced', 'Smoothing: Balanced'],
+    ['smooth', 'Smooth', 'Smoothing: Smooth'],
+  ], (smoothing) => applyPatch({ smoothing }))
+  const eraserButtons = bindChoices<EraserSize>(eraserRow, [
+    ['small', 'Small', 'Eraser: Small'],
+    ['medium', 'Medium', 'Eraser: Medium'],
+    ['large', 'Large', 'Eraser: Large'],
+  ], (eraserSize) => applyPatch({ eraserSize }))
+  writingSection.append(
+    finger,
+    label('Stroke response'),
+    responseRow,
+    label('Smoothing'),
+    smoothingRow,
+    label('Eraser size'),
+    eraserRow,
+  )
+
+  const mathSection = section('Smart Math & Auto-neaten')
+  const autoNeatenButton = toggleButton('Auto-neaten')
+  autoNeatenButton.addEventListener('click', () => applyPatch({ autoNeaten: !settings.autoNeaten }))
+  const delayRow = choiceRow()
+  const strictnessRow = choiceRow()
+  const delayButtons = bindChoices<NeatenDelay>(delayRow, [
+    ['fast', 'Fast', 'Delay: Fast'],
+    ['normal', 'Normal', 'Delay: Normal'],
+    ['relaxed', 'Relaxed', 'Delay: Relaxed'],
+  ], (neatenDelay) => applyPatch({ neatenDelay }))
+  const strictnessButtons = bindChoices<NeatenStrictness>(strictnessRow, [
+    ['conservative', 'Conservative', 'Strictness: Conservative'],
+    ['balanced', 'Balanced', 'Strictness: Balanced'],
+  ], (neatenStrictness) => applyPatch({ neatenStrictness }))
+  const autoMathButton = toggleButton('Automatic math checking')
+  autoMathButton.addEventListener('click', () => applyPatch({ autoMathCheck: !settings.autoMathCheck }))
+  mathSection.append(
+    autoNeatenButton,
+    label('Pause delay'),
+    delayRow,
+    label('Strictness'),
+    strictnessRow,
+    autoMathButton,
+  )
+
+  const gestureSection = section('Gestures & Reset')
+  const gesturesButton = toggleButton('Multi-finger gestures')
+  gesturesButton.addEventListener('click', () =>
+    applyPatch({ multiFingerGestures: !settings.multiFingerGestures }),
+  )
+  const reset = toolButton('Reset settings', 'Reset settings')
+  reset.className = 'settings-reset'
+  reset.textContent = 'Reset settings to defaults'
+  reset.addEventListener('click', () => {
+    applySettings(defaultPageSettings())
+  })
+  const resetNote = document.createElement('p')
+  resetNote.className = 'settings-copy'
+  resetNote.textContent = 'Reset restores these controls. It does not clear the page.'
+  gestureSection.append(gesturesButton, reset, resetNote)
+
+  sheet.append(
+    sheetTitle,
+    closeSettings,
+    sheetCopy,
+    paperSection,
+    writingSection,
+    mathSection,
+    gestureSection,
+  )
 
   const panel = document.createElement('aside')
   panel.className = 'tutor-panel'
@@ -191,7 +372,7 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     'Stretch goals: engineering free-body diagrams, circuits, code review, block diagrams, and floor plans.'
   panel.append(heading, detail, checkMath, mathStatus, math, subjectLabel, subjects, stretch)
 
-  page.append(bar, scroller, popover, more, panel)
+  page.append(bar, scroller, popover, more, sheet, panel)
   root.replaceChildren(page)
 
   const closeMenus = () => {
@@ -209,7 +390,51 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     reflectTool(next)
   }
   reflectTool(canvas.getTool())
-  colorButton.style.color = canvas.getInk().color
+
+  const paintChrome = () => {
+    page.dataset.paperStyle = settings.paperStyle
+    page.dataset.paperTone = settings.paperTone
+    page.dataset.paperSpacing = settings.paperSpacing
+    page.dataset.eraserSize = settings.eraserSize
+    page.dataset.smoothing = settings.smoothing
+    page.dataset.strokeResponse = settings.strokeResponse
+    page.dataset.autoMathCheck = settings.autoMathCheck ? 'on' : 'off'
+    page.dataset.gestures = settings.multiFingerGestures ? 'on' : 'off'
+    pressChoices(styleButtons, settings.paperStyle)
+    pressChoices(toneButtons, settings.paperTone)
+    pressChoices(spacingButtons, settings.paperSpacing)
+    pressChoices(responseButtons, settings.strokeResponse)
+    pressChoices(smoothingButtons, settings.smoothing)
+    pressChoices(eraserButtons, settings.eraserSize)
+    pressChoices(delayButtons, settings.neatenDelay)
+    pressChoices(strictnessButtons, settings.neatenStrictness)
+    reflectToggle(finger, 'Draw with finger', settings.fingerDraw)
+    reflectToggle(autoNeatenButton, 'Auto-neaten', settings.autoNeaten)
+    reflectToggle(autoMathButton, 'Automatic math checking', settings.autoMathCheck)
+    reflectToggle(gesturesButton, 'Multi-finger gestures', settings.multiFingerGestures)
+  }
+
+  const applySettings = (next: PageSettings) => {
+    settings = next
+    const ink = canvas.getInk()
+    const adapted = adaptedInkColor(ink.color, settings.paperTone)
+    canvas.setPageSettings(settings)
+    if (adapted !== ink.color) {
+      canvas.setInk({ color: adapted })
+      colorButton.style.color = adapted
+    } else {
+      colorButton.style.color = ink.color
+    }
+    paintChrome()
+    savePageSettings(store, settings)
+    for (const listener of listeners) listener({ ...settings })
+  }
+
+  const applyPatch = (patch: Partial<PageSettings>) => {
+    applySettings(patchPageSettings(settings, patch))
+  }
+
+  applySettings(settings)
 
   pen.addEventListener('click', () => {
     if (canvas.getTool() === 'pen') {
@@ -248,6 +473,7 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
       show(panel)
       copilot.setAttribute('aria-pressed', 'true')
       closeMenus()
+      hide(sheet)
       return
     }
     hide(panel)
@@ -259,6 +485,14 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
     else hide(more)
     hide(popover)
   })
+
+  settingsItem.addEventListener('click', () => {
+    hide(more)
+    hide(panel)
+    copilot.setAttribute('aria-pressed', 'false')
+    show(sheet)
+  })
+  closeSettings.addEventListener('click', () => hide(sheet))
 
   scroller.addEventListener('pointerdown', closeMenus)
 
@@ -275,5 +509,66 @@ export function mountStudyPage(root: HTMLElement, shell: AppShell, options: Stud
       mathStatus.dataset.state = status.state
       mathStatus.textContent = status.message
     },
+    getAutoNeaten() {
+      return settings.autoNeaten
+    },
+    getAutoNeatenDelayMs() {
+      return neatenDelayMs(settings.neatenDelay)
+    },
+    getAutoNeatenStrictness() {
+      return settings.neatenStrictness
+    },
+    getAutoMathCheck() {
+      return settings.autoMathCheck
+    },
+    getSettings() {
+      return { ...settings }
+    },
+    onSettingsChanged(handler) {
+      listeners.add(handler)
+      return () => {
+        listeners.delete(handler)
+      }
+    },
+  }
+}
+
+function label(text: string): HTMLElement {
+  const item = document.createElement('p')
+  item.className = 'settings-label'
+  item.textContent = text
+  return item
+}
+
+function toggleButton(name: string): HTMLButtonElement {
+  const button = toolButton(name, name)
+  button.className = 'settings-toggle'
+  return button
+}
+
+function reflectToggle(button: HTMLButtonElement, name: string, on: boolean): void {
+  button.setAttribute('aria-pressed', on ? 'true' : 'false')
+  button.textContent = on ? `${name}: On` : `${name}: Off`
+}
+
+function bindChoices<T extends string>(
+  row: HTMLElement,
+  choices: ReadonlyArray<readonly [T, string, string]>,
+  onPick: (value: T) => void,
+): Map<T, HTMLButtonElement> {
+  const buttons = new Map<T, HTMLButtonElement>()
+  for (const [value, text, aria] of choices) {
+    const button = choiceButton(text)
+    button.setAttribute('aria-label', aria)
+    button.addEventListener('click', () => onPick(value))
+    row.append(button)
+    buttons.set(value, button)
+  }
+  return buttons
+}
+
+function pressChoices<T extends string>(buttons: Map<T, HTMLButtonElement>, current: T): void {
+  for (const [value, button] of buttons) {
+    button.setAttribute('aria-pressed', value === current ? 'true' : 'false')
   }
 }

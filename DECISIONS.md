@@ -123,3 +123,75 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: The shell coalesces canvas repaints to display frames and only reallocates its bitmap after a real size change. A new Pencil contact commits a stale active stroke if Safari lost its terminal event. The co-pilot exposes a local **Check latest math** action and its exact state (needs ink, reading, unreadable, correct, broken, or unavailable); it never shows a placeholder as though checking had occurred.
 - Rationale: The writing surface is the product's first responsibility. Rebuilding a high-resolution canvas for every Pencil sample can make a student wait before beginning the next letter. A clear visible check state gives useful feedback even when handwritten recognition cannot read the current ink, without sending notes to a service or fabricating an answer.
 - Alternatives considered: Keeping the placeholder tutor copy hid the difference between a feature that was planned and a feature that actually ran. Running recognition synchronously before accepting the next pointer contact risks the exact iPad interruption Finn reported. A hosted OCR fallback would add a key, a network dependency, and a privacy change to the core notebook path.
+
+## ADR-016 — Mouse, optional finger drawing, and stacked-line math flags
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: The notebook accepts mouse ink, and a More-menu toggle lets a narrow finger write. Line segmentation clusters full-height glyphs first so ordinary stacked equations stay separate, then attaches short marks. After a pause, the page flags a false numeric line on its own and a broken recognized step between the newest two lines. Empty coalesced pointer samples fall back to the current event so a stroke keeps its points.
+- Rationale: Finn asked for writing, erasing, low latency, local recognition, and automatic wrong-step flags. Typical iPad line spacing was being merged into one line, which blocked recognition. Desktop review also needs a mouse. The free CoMER recognizer stays local.
+- Alternatives considered: Keeping the canvas Pencil-only blocked mouse review and contradicted the original blank-page acceptance line. Leaving the old vertical-gap threshold merged stacked equations. A paid recognizer is out of scope.
+
+## ADR-017 — Calculus checks use the math engine, then math.js
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: `src/checker/calculus.ts` asks `src/math-engine` for the symbolic derivative, integral, simplify, and expand, and uses math.js to sample numeric values and limits. Until SC-025 exports the calculus checks from `src/checker/index.ts`, the calculus tests import `src/checker/calculus.ts` directly. The boundary test allows those two imports.
+- Rationale: ADR-011 already split symbolic calculus onto Nerdamer and numeric checks onto math.js. SC-023 has to call that engine from the checker, and SC-025 is the later task that publishes the functions on the checker index. The check stays synchronous and local.
+- Alternatives considered: Keeping the checker on math.js alone would miss the symbolic simplify that cancels a hole such as `(x^2-1)/(x-1)`. Editing `src/checker/index.ts` in SC-023 would take a file SC-025 already owns. Leaving the boundary test unchanged would fail `npm test` even when the calculus checks themselves were right.
+
+## ADR-018 — Auto-neaten high-confidence glyphs after a pause
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: After the writer pauses, a local stroke classifier inspects newly written glyph groups. Digits `0`–`9`, letters `x y z a b c n t`, and operators `+ - =` are rewritten only at high confidence. `AppShell.replaceStrokes` swaps the raw ink for neat perfect-freehand strokes as one undo step. The Auto-neaten toggle lives in the More menu and starts on. Live `pointermove` painting is unchanged.
+- Rationale: Finn asked for recognized numbers and letters to be cleaned up in place. Doing that after a pause keeps Pencil latency intact. High-confidence-only rewriting avoids turning messy handwriting into the wrong symbol. Neat glyphs stay ordinary strokes, so erase, reload, segmentation, and math checking keep working.
+- Alternatives considered: Running the CoMER line model on every glyph would be slower and would not expose a per-symbol confidence. Rewriting during `pointermove` would fight the live ink path. A new top-bar icon would break the six-tool bar in `UI_SPEC.md`.
+
+## ADR-019 — Notebook settings live in the shell and open from More
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: Paper, writing, eraser, auto-neaten, automatic math checking, and gesture choices are `PageSettings` owned by `src/shell`. They open from the existing More menu as a Settings sheet, apply immediately, and persist under `study-copilot.settings`. `StudyPage` reports those choices to `src/main.ts`. Settings reads and writes stay off the live Pencil `pointermove` path. `src/settings` remains the older copilot-toggle module.
+- Rationale: The page has to stay a six-tool bar. Students still need Notability-like paper and writing controls. Keeping the sheet in the shell avoids a settings-module import from the canvas, and saving only when a control changes keeps writing latency unchanged.
+- Alternatives considered: Putting the sheet in `src/settings` would collide with SC-004 and the shell import wall. Adding a Settings icon to the top bar would break `UI_SPEC.md`. Saving settings on every pointer sample would put storage back on the writing path.
+
+## ADR-020 — Bad-line flags return geometry only
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: `src/flags` takes line bounds and a checker result and returns one subtle red underline or margin mark for a broken line. Accepted, unreadable, and unmarked lines return none. The folder does not import segmentation, the checker, or the shell. The caller paints the mark.
+- Rationale: SC-047 is the last geometry step of real-time math checking. Keeping paint in the caller preserves ADR-008 and lets the notebook keep its current overlay until a later wiring task. Syntax failures stay unmarked so the page does not guess at unreadable ink.
+- Alternatives considered: Drawing the underline inside the flags folder would pull canvas code into a geometry module. Importing `src/segment` or `src/checker` would break the module wall. Reusing the existing oval overlay would skip the underline the task asked for.
+
+## ADR-021 — Checker index publishes calculus and linear checks
+
+- Date: 2026-12-19
+- Status: accepted
+- Decision: `src/checker/index.ts` re-exports the calculus checks (`checkCalculusStep`, `checkDerivativeStep`, `checkIntegralStep`, `checkLimitStep`) and the linear checks (`checkLinearStep`, `checkMatrixAddition`, `checkMatrixMultiplication`, `checkLinearSystem`). Callers import them from `src/checker`. The existing algebra and units exports stay as they are.
+- Rationale: ADR-008 says each module publishes a typed interface from its index. SC-023 and SC-024 kept those files off the index so SC-025 could publish them after both landed. ADR-017 already named this as the later export step. The names do not collide with `checkAlgebraStep`, `checkEquation`, or `checkUnits`.
+- Alternatives considered: Leaving callers on deep imports would keep the public index incomplete. Re-exporting only the two step functions would hide the derivative, integral, limit, matrix, and system helpers those modules already export.
+
+## ADR-022 — Annotation overlay paints circle and text marks
+
+- Date: 2026-12-20
+- Status: accepted
+- Decision: `src/annotations` keeps the existing mark list (`add`, `list`, `clear`) and now paints those marks onto a caller-provided canvas context. `paint` draws the current circle and text marks. `redraw` clears the overlay first, then paints. The layer records the ids it last painted and reports `needsRedraw` after `add` or `clear`. `paintMarks` and `redrawOverlay` are the same drawing path for a mark list the caller already holds. The folder still does not import the shell, and it does not mount the overlay on the notebook page.
+- Rationale: SC-002 is the paint step for circles and tutor text. ADR-008 and ADR-010 keep annotations on their own overlay, with the composition root wiring it later. Tests run in Node against a recording context, so Safari is not required. Clear-then-redraw is the bookkeeping that keeps a removed mark from staying on the overlay.
+- Alternatives considered: Painting inside the shell would mix ink and marks in one canvas owner. Changing `Mark` itself would break the stored circle and text shapes callers already use. Mounting the overlay from `src/main.ts` in this task would take files SC-002 does not own.
+
+## ADR-023 — Page context formats a tutor prompt from plain text
+
+- Date: 2026-12-20
+- Status: accepted
+- Decision: `src/page-context` takes lines, an optional units note, and text marks the caller already read, and returns one prompt string. An empty page returns a prompt that says the page is empty. The folder does not import the shell, annotations, or the model client, and it does not call the network.
+- Rationale: SC-033 needs a stable page prompt before it can ask for the next step. Keeping recognition and painting outside this folder preserves ADR-008 and lets the formatter ship while other agents own those modules.
+- Alternatives considered: Reading strokes or marks inside this folder would import modules other tasks still own. Calling the model here would skip the single client in ADR-005. Leaving the prompt shape to each caller would make the later tutor task guess at the page.
+
+## ADR-024 — Live model replies stream through HttpTransport
+
+- Date: 2026-12-20
+- Status: accepted
+- Decision: `HttpTransport` gains `postStream`, which yields raw response-body text pieces. The live OpenAI-compatible provider's `completeStream` posts `stream: true`, parses server-sent events across chunk boundaries, and yields each text delta. The stub provider still answers with one chunk, no key, and no network. Tests inject a fake transport and never call a real host.
+- Rationale: ADR-005 already made `src/api` the only model door and `HttpTransport` the test seam. Streaming needs that same seam so a reply can appear after the error mark without putting `fetch` in tests or in another module. Buffering incomplete SSE lines keeps a split `data:` event from dropping tokens.
+- Alternatives considered: Yielding the whole `complete()` reply as one chunk was the previous live behavior and hid streaming. Parsing SSE inside the transport would mix HTTP with provider protocol. Adding an SDK would be a new dependency for a job `fetch` already does.

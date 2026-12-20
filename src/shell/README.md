@@ -15,7 +15,10 @@ Import from `src/shell` (this folder's `index.ts`).
 - `CanvasControls.onToolChanged(handler)` keeps the visible pen/eraser control in sync with pointer input
 - `AppShell.page` is the current `NotebookPage`
 - `AppShell.addStroke(points, ink?)` stores one finished stroke and tells listeners
-- `AppShell.undo()`, `redo()`, `clear()`, and `removeStrokes(ids)` edit that ink
+- `AppShell.undo()`, `redo()`, `clear()`, `removeStrokes(ids)`, and `replaceStrokes(ids, replacements)` edit that ink
+- `StudyPage.getAutoNeaten()` reports the Auto-neaten toggle, which starts on
+- `StudyPage.getSettings()` reports paper, writing, math, and gesture settings
+- Settings open from More and persist in `study-copilot.settings`
 - `loadInk(store)` and `saveInk(store, strokes)` keep strokes in `study-copilot.ink`
 - `Point` is `{ x, y, t, pressure }` where `t` is milliseconds since the stroke started and `pressure` defaults to 0.5
 
@@ -27,11 +30,11 @@ Unassigned. Product owner: Finn McSherry (@finnmcsherry21). Claim a shell task i
 
 ## Status
 
-The base ink canvas captures Pointer Events from an Apple Pencil/stylus only. Touch and mouse never create ink; narrow finger contacts pan and pinch the canvas while wide contacts are ignored as palms. Browser text selection is disabled on the notebook. The eraser shows a circular target and temporarily hides the strokes it will remove. Finished strokes are filled outlines from perfect-freehand, redrawn after a resize at the device pixel ratio, and stored with pressure. Browser-only pixel drawing stays in `mount-notebook-canvas.ts`; the shell bookkeeping is covered by Node tests.
+The base ink canvas captures Pointer Events from an Apple Pencil, a mouse, and — when **Draw with finger** is on — a narrow finger. Touch otherwise pans and pinches; wide contacts are ignored as palms. Browser text selection is disabled on the notebook. The eraser shows a circular target and grays the strokes it will remove. Finished strokes are filled outlines from perfect-freehand, redrawn after a resize at the device pixel ratio, and stored with pressure. Browser-only pixel drawing stays in `mount-notebook-canvas.ts`; the shell bookkeeping is covered by Node tests.
 
 ## Must not touch
 
 - Do not import the checker, the model client, voice, settings, annotations, KaTeX, function-plot, or Nerdamer from files in this folder. The page reports strokes. Another module decides what they mean.
 - Do not read or write API keys.
-- Do not change `AppShell`, `Stroke`, or `Point` without a `DECISIONS.md` entry.
+- Do not change `AppShell`, `Stroke`, or `Point` without a `DECISIONS.md` entry. `replaceStrokes` is the one-step rewrite used by auto-neatening.
 - Leave `src/annotations`, `src/voice`, `src/settings`, `src/api`, and `src/checker` alone.

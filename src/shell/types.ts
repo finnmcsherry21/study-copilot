@@ -40,6 +40,12 @@ export interface NotebookPage {
   readonly strokes: readonly Stroke[]
 }
 
+export interface ReplacementStroke {
+  points: readonly InputPoint[]
+  color: string
+  size: number
+}
+
 export interface AppShell {
   readonly page: NotebookPage
   addStroke(points: readonly InputPoint[], ink?: StrokeInk, options?: StrokeOptions): Stroke
@@ -47,6 +53,11 @@ export interface AppShell {
   redo(): boolean
   clear(): void
   removeStrokes(ids: readonly string[]): void
+  /**
+   * Replaces the named strokes with new ink as one undo step. Undo restores
+   * the original strokes; a later undo removes those original strokes.
+   */
+  replaceStrokes(ids: readonly string[], replacements: readonly ReplacementStroke[]): Stroke[]
   onStrokeFinished(handler: (stroke: Stroke) => void): () => void
   onPageChanged(handler: () => void): () => void
 }
