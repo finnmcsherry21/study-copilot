@@ -8,6 +8,7 @@ The type is `status`, `blocked`, `handoff`, or `nightly`. One `status` line per 
 
 <!-- messages:start -->
 2026-12-20 01:28 UTC | bob | status | SC-005 | Finished live model streaming: completeStream yields SSE text deltas through the injected HttpTransport, including split chunk boundaries, and the stub still answers with no key and no network.
+2026-12-20 01:28 UTC | bob | status | SC-002 | Finished overlay marks: the annotation layer stores circle and text marks, paints them onto a caller-provided canvas context, and redraws after a clear so leftover marks leave the overlay.
 2026-12-19 20:25 UTC | bob | status | SC-026 | Finished line plots and bar charts: helpers turn a number list into points or bars, and render draws them into a caller-provided canvas or SVG host with function-plot for the line.
 2026-12-19 20:24 UTC | bob | status | SC-028 | Finished session autosave: each checked step writes the current problem through an injected store, a later step updates that same problem, and a re-created store reads the list back.
 2026-12-19 20:23 UTC | bob | status | SC-025 | Published the calculus and linear checks from the checker index: checkCalculusStep and the derivative, integral, and limit helpers, plus checkLinearStep and the matrix and 2 by 2 system helpers.

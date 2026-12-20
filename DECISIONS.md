@@ -172,7 +172,15 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Rationale: ADR-008 says each module publishes a typed interface from its index. SC-023 and SC-024 kept those files off the index so SC-025 could publish them after both landed. ADR-017 already named this as the later export step. The names do not collide with `checkAlgebraStep`, `checkEquation`, or `checkUnits`.
 - Alternatives considered: Leaving callers on deep imports would keep the public index incomplete. Re-exporting only the two step functions would hide the derivative, integral, limit, matrix, and system helpers those modules already export.
 
-## ADR-022 — Live model replies stream through HttpTransport
+## ADR-022 — Annotation overlay paints circle and text marks
+
+- Date: 2026-12-20
+- Status: accepted
+- Decision: `src/annotations` keeps the existing mark list (`add`, `list`, `clear`) and now paints those marks onto a caller-provided canvas context. `paint` draws the current circle and text marks. `redraw` clears the overlay first, then paints. The layer records the ids it last painted and reports `needsRedraw` after `add` or `clear`. `paintMarks` and `redrawOverlay` are the same drawing path for a mark list the caller already holds. The folder still does not import the shell, and it does not mount the overlay on the notebook page.
+- Rationale: SC-002 is the paint step for circles and tutor text. ADR-008 and ADR-010 keep annotations on their own overlay, with the composition root wiring it later. Tests run in Node against a recording context, so Safari is not required. Clear-then-redraw is the bookkeeping that keeps a removed mark from staying on the overlay.
+- Alternatives considered: Painting inside the shell would mix ink and marks in one canvas owner. Changing `Mark` itself would break the stored circle and text shapes callers already use. Mounting the overlay from `src/main.ts` in this task would take files SC-002 does not own.
+
+## ADR-023 — Live model replies stream through HttpTransport
 
 - Date: 2026-12-20
 - Status: accepted
