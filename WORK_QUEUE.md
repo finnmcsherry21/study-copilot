@@ -105,13 +105,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 ### SC-005 — Stream the live model reply
 
 - Module: api
-- Owner: unassigned
-- Status: queued
+- Owner: bob
+- Status: done
 - Priority: P3
 - Type: infra
 - Points: 3
 - Description: Stream the live model reply through the injected HTTP transport.
-- Files in scope: `src/api/**`, `tests/api/**`, `WORK_QUEUE.md`
+- Files in scope: `src/api/**`, `tests/api/**`, `WORK_QUEUE.md`, `RACE.md`, `DECISIONS.md`
 - Acceptance criteria:
   - `completeStream` on the live provider yields chunks from a streaming response via the injected `HttpTransport`.
   - The stub provider still answers with no key and no network.

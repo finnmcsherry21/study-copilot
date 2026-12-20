@@ -13,18 +13,19 @@ Import from `src/api`.
 - `providerFromEnv(env?)` reads `STUDY_COPILOT_PROVIDER`, `STUDY_COPILOT_API_KEY`, `STUDY_COPILOT_BASE_URL`, and `STUDY_COPILOT_MODEL`
 - `createOpenAiCompatibleProvider(options)` calls an OpenAI-style `/chat/completions` endpoint
 - `HttpTransport.postJson` is the seam tests use so they never hit the network
+- `HttpTransport.postStream` yields raw response-body pieces. The live provider parses those pieces as server-sent events and `completeStream` yields each text delta.
 
-`completeStream` is on the provider. The live provider currently yields the whole reply as one chunk. Streaming token by token is queued as SC-005.
+`completeStream` is on the provider. The stub still yields the whole reply as one chunk, with no key and no network. The live provider streams through `HttpTransport.postStream`.
 
 Keys come from the environment or from the options object a caller built from the environment. This folder has no key in source.
 
 ## Owner
 
-Unassigned. Product owner: Finn McSherry (@finnmcsherry21). Claim an api task in `WORK_QUEUE.md` before editing.
+bob. Product owner: Finn McSherry (@finnmcsherry21). Claim an api task in `WORK_QUEUE.md` before editing.
 
 ## Status
 
-Stub plus a live request builder. The app shell does not call it yet, so `npm run dev` needs no key.
+Stub plus a live request builder that can stream. The app shell does not call it yet, so `npm run dev` needs no key.
 
 ## Must not touch
 

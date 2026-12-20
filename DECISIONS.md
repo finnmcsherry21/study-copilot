@@ -171,3 +171,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: `src/checker/index.ts` re-exports the calculus checks (`checkCalculusStep`, `checkDerivativeStep`, `checkIntegralStep`, `checkLimitStep`) and the linear checks (`checkLinearStep`, `checkMatrixAddition`, `checkMatrixMultiplication`, `checkLinearSystem`). Callers import them from `src/checker`. The existing algebra and units exports stay as they are.
 - Rationale: ADR-008 says each module publishes a typed interface from its index. SC-023 and SC-024 kept those files off the index so SC-025 could publish them after both landed. ADR-017 already named this as the later export step. The names do not collide with `checkAlgebraStep`, `checkEquation`, or `checkUnits`.
 - Alternatives considered: Leaving callers on deep imports would keep the public index incomplete. Re-exporting only the two step functions would hide the derivative, integral, limit, matrix, and system helpers those modules already export.
+
+## ADR-022 — Live model replies stream through HttpTransport
+
+- Date: 2026-12-20
+- Status: accepted
+- Decision: `HttpTransport` gains `postStream`, which yields raw response-body text pieces. The live OpenAI-compatible provider's `completeStream` posts `stream: true`, parses server-sent events across chunk boundaries, and yields each text delta. The stub provider still answers with one chunk, no key, and no network. Tests inject a fake transport and never call a real host.
+- Rationale: ADR-005 already made `src/api` the only model door and `HttpTransport` the test seam. Streaming needs that same seam so a reply can appear after the error mark without putting `fetch` in tests or in another module. Buffering incomplete SSE lines keeps a split `data:` event from dropping tokens.
+- Alternatives considered: Yielding the whole `complete()` reply as one chunk was the previous live behavior and hid streaming. Parsing SSE inside the transport would mix HTTP with provider protocol. Adding an SDK would be a new dependency for a job `fetch` already does.
