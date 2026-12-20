@@ -171,3 +171,11 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Decision: `src/checker/index.ts` re-exports the calculus checks (`checkCalculusStep`, `checkDerivativeStep`, `checkIntegralStep`, `checkLimitStep`) and the linear checks (`checkLinearStep`, `checkMatrixAddition`, `checkMatrixMultiplication`, `checkLinearSystem`). Callers import them from `src/checker`. The existing algebra and units exports stay as they are.
 - Rationale: ADR-008 says each module publishes a typed interface from its index. SC-023 and SC-024 kept those files off the index so SC-025 could publish them after both landed. ADR-017 already named this as the later export step. The names do not collide with `checkAlgebraStep`, `checkEquation`, or `checkUnits`.
 - Alternatives considered: Leaving callers on deep imports would keep the public index incomplete. Re-exporting only the two step functions would hide the derivative, integral, limit, matrix, and system helpers those modules already export.
+
+## ADR-022 — Page context formats a tutor prompt from plain text
+
+- Date: 2026-12-20
+- Status: accepted
+- Decision: `src/page-context` takes lines, an optional units note, and text marks the caller already read, and returns one prompt string. An empty page returns a prompt that says the page is empty. The folder does not import the shell, annotations, or the model client, and it does not call the network.
+- Rationale: SC-033 needs a stable page prompt before it can ask for the next step. Keeping recognition and painting outside this folder preserves ADR-008 and lets the formatter ship while other agents own those modules.
+- Alternatives considered: Reading strokes or marks inside this folder would import modules other tasks still own. Calling the model here would skip the single client in ADR-005. Leaving the prompt shape to each caller would make the later tutor task guess at the page.

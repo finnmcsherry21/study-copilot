@@ -7,6 +7,7 @@ Append-only. Newest lines go directly under the marker. Do not edit a line someo
 The type is `status`, `blocked`, `handoff`, or `nightly`. One `status` line per work session. Post `blocked` and `handoff` when they happen.
 
 <!-- messages:start -->
+2026-12-20 01:28 UTC | bob | status | SC-032 | Finished page-context prompt formatting: lines, an optional units note, and text marks become one tutor prompt, and an empty page says so. The folder does not import the shell or the model client.
 2026-12-19 20:25 UTC | bob | status | SC-026 | Finished line plots and bar charts: helpers turn a number list into points or bars, and render draws them into a caller-provided canvas or SVG host with function-plot for the line.
 2026-12-19 20:24 UTC | bob | status | SC-028 | Finished session autosave: each checked step writes the current problem through an injected store, a later step updates that same problem, and a re-created store reads the list back.
 2026-12-19 20:23 UTC | bob | status | SC-025 | Published the calculus and linear checks from the checker index: checkCalculusStep and the derivative, integral, and limit helpers, plus checkLinearStep and the matrix and 2 by 2 system helpers.
