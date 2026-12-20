@@ -180,7 +180,15 @@ Add a new entry when you change one of these. Leave old entries in place so the 
 - Rationale: SC-002 is the paint step for circles and tutor text. ADR-008 and ADR-010 keep annotations on their own overlay, with the composition root wiring it later. Tests run in Node against a recording context, so Safari is not required. Clear-then-redraw is the bookkeeping that keeps a removed mark from staying on the overlay.
 - Alternatives considered: Painting inside the shell would mix ink and marks in one canvas owner. Changing `Mark` itself would break the stored circle and text shapes callers already use. Mounting the overlay from `src/main.ts` in this task would take files SC-002 does not own.
 
-## ADR-023 — Live model replies stream through HttpTransport
+## ADR-023 — Page context formats a tutor prompt from plain text
+
+- Date: 2026-12-20
+- Status: accepted
+- Decision: `src/page-context` takes lines, an optional units note, and text marks the caller already read, and returns one prompt string. An empty page returns a prompt that says the page is empty. The folder does not import the shell, annotations, or the model client, and it does not call the network.
+- Rationale: SC-033 needs a stable page prompt before it can ask for the next step. Keeping recognition and painting outside this folder preserves ADR-008 and lets the formatter ship while other agents own those modules.
+- Alternatives considered: Reading strokes or marks inside this folder would import modules other tasks still own. Calling the model here would skip the single client in ADR-005. Leaving the prompt shape to each caller would make the later tutor task guess at the page.
+
+## ADR-024 — Live model replies stream through HttpTransport
 
 - Date: 2026-12-20
 - Status: accepted
