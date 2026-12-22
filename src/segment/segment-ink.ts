@@ -11,7 +11,10 @@ interface WorkingLine extends Bounds {
   strokeIds: string[]
 }
 
-const LINE_GAP = 32
+// iPad handwriting often uses 36–48 CSS pixels between equation baselines.
+// The older 32px tolerance merged those separate steps and prevented the
+// automatic checker from ever receiving a before/after pair.
+const LINE_GAP = 18
 
 function boundsOf(points: readonly SegmentPoint[]): Bounds | undefined {
   const first = points[0]
@@ -34,7 +37,7 @@ function centerY(bounds: Bounds): number {
 }
 
 function overlapsLine(line: WorkingLine, stroke: Bounds): boolean {
-  const gap = Math.max(LINE_GAP, Math.max(line.height, stroke.height) * 1.4)
+  const gap = Math.max(LINE_GAP, Math.max(line.height, stroke.height) * 0.9)
   return centerY(stroke) >= line.y - gap && centerY(stroke) <= line.y + line.height + gap
 }
 

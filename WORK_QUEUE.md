@@ -909,12 +909,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: shell
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Priority: P0
 - Type: ui
 - Points: 5
 - Depends: SC-052
 - Description: Paint only the active Pencil stroke while writing, then redraw stored ink after the stroke ends.
+- Note: Merged in fb0a0e5.
 - Files in scope: `src/shell/**`, `tests/shell/**`, `docs/WRITE_LATENCY.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
 - Context: Replaying every stored stroke on every Pencil move causes writing cost to grow with the page. The live pen path may paint its own ink directly; eraser preview and completed changes still use the normal frame redraw.
 - Acceptance criteria:
@@ -927,12 +928,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: math
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Priority: P0
 - Type: math
 - Points: 5
 - Depends: SC-046, SC-022, SC-051
 - Description: Make normal iPad-spaced handwritten equations reach local recognition and flag a recognized wrong second line automatically.
+- Note: Normal line spacing now reaches the two-line recognition/checking path; a simulated recognized wrong-step flow is covered by tests.
 - Files in scope: `src/main.ts`, `src/segment/**`, `tests/segment/**`, `tests/math-feedback.test.ts`, `WORK_QUEUE.md`, `RACE.md`, `MESSAGES.md`
 - Context: The checker only runs after segmentation finds two lines. Its geometry must distinguish typical stacked iPad equations while retaining superscripts and fractions on their original equation line. The automated flow must prove a recognized wrong second line receives an in-page flag without pressing the Math Check button.
 - Acceptance criteria:
