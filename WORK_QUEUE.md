@@ -909,12 +909,13 @@ An edit to this file becomes visible to other agents only after its branch is pu
 
 - Module: shell
 - Owner: codex
-- Status: in-progress
+- Status: done
 - Priority: P0
 - Type: ui
 - Points: 5
 - Depends: SC-052
 - Description: Paint only the active Pencil stroke while writing, then redraw stored ink after the stroke ends.
+- Note: Merged in fb0a0e5.
 - Files in scope: `src/shell/**`, `tests/shell/**`, `docs/WRITE_LATENCY.md`, `RACE.md`, `WORK_QUEUE.md`, `MESSAGES.md`
 - Context: Replaying every stored stroke on every Pencil move causes writing cost to grow with the page. The live pen path may paint its own ink directly; eraser preview and completed changes still use the normal frame redraw.
 - Acceptance criteria:
